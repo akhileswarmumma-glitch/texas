@@ -946,7 +946,7 @@ function ChatExperience({
         console.error("Failed to send quick inquiry:", error);
         setLoading(false);
         addMessage(
-          "Unable to start the conversation. Please try again.",
+          "Unable to start the conversation. Please try again. Are you satisfied with the response?",
           "ai",
           { error: true },
         );
