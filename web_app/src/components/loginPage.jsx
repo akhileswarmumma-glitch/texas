@@ -59,24 +59,21 @@ const LoginPage = () => {
                     <h5 className="text-xl text-[var(--success-tint)]">{t("login.card_title")}</h5>
                     <p className="pl-[2%] pt-[2%] m-[0px_0px_32px_0px] text-center text-[var(--text-muted)] text-sm leading-6">{t("login.card_subtitle")}</p>
                     <button onClick={handleLogin} className="w-full h-[50px] bg-[var(--tertiary-shade)] text-[var(--primary-contrast)] text-[15px] font-[700] border-none rounded-[8px] cursor-pointer">{t("login.login_button")}</button>
-                    <a
-                        href="https://sspr.txrh.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-4 text-[13px] font-semibold text-[var(--success-tint)] hover:underline"
-                    >
-                        {t("login.forgot_password")}
-                    </a>
+                    <p className="mt-4 text-center text-[13px] text-[var(--text-muted)]">
+                        <span>{t("login.forgot_password")} </span>
+                        <a
+                            href="https://sspr.txrh.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-[var(--success-tint)] hover:underline"
+                        >
+                            {t("login.reset_password")}
+                        </a>
+                    </p>
                     <p className="text-[var(--text-muted)] mt-[5%] text-[13px] text-center">{t("login.sso_notice")}</p>
                 </div>
             
             </div>
-        </div>
-        <div
-            className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--neutral-300)] bg-[#fffaf0] px-3 py-2 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:px-5 sm:text-[11px]"
-            role="note"
-        >
-            {t("landing.recording_disclaimer")}
         </div>
         </>
     );

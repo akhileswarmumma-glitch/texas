@@ -355,12 +355,6 @@ const ConsentPage = ({ onComplete }) => {
             )}
           </div>
         </div>
-        <div
-          className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--neutral-300)] bg-[#fffaf0] px-3 py-2 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:px-5 sm:text-[11px]"
-          role="note"
-        >
-          {t("landing.recording_disclaimer")}
-        </div>
       </div>
     </div>
   );

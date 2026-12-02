@@ -2125,12 +2125,13 @@ function ChatExperience({
       <footer
         className={
           mode === null
-            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 border-t border-[var(--neutral-300)] bg-[#fffaf0] px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
-            : "fixed bottom-0 left-0 z-30 w-full bg-[#fffaf0] px-3 py-2 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:px-5 sm:text-[11px] lg:right-[320px] lg:w-auto xl:right-[380px]"
+            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
+            : "fixed bottom-0 left-3 right-3 z-30 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:left-4 sm:right-4 sm:px-5 sm:text-[11px] lg:left-4 lg:right-[352px] lg:px-0 xl:right-[392px]"
         }
         role="note"
       >
-        {t("landing.recording_disclaimer")}
+        <span className="font-semibold">{t("landing.disclaimer_label")}: </span>
+        <span className="italic">{t("landing.recording_disclaimer")}</span>
       </footer>
     </main>
   );

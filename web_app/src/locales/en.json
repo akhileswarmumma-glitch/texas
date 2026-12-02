@@ -11,6 +11,7 @@
     "intro_bold": "I'm Roadie Ranger",
     "intro_sub": " — your quick-answer sidekick on the floor.",
     "description": "I can help with questions about HR, payroll, IT, store ops, travel, and compliance. If I can’t find the answer, I can open a ticket and help you keep track of it.",
+    "disclaimer_label": "Disclaimer",
     "recording_disclaimer": "Please note that conversations may be recorded and used for quality monitoring and continuous improvement of our AI agents.",
     "prompt_cta": "Just let me know what you need."
   },
@@ -67,7 +68,8 @@
     "card_title": "Welcome Back, Roadie",
     "card_subtitle": "Sign in with your company account to access the employee support portal.",
     "login_button": "Login",
-    "forgot_password": "Forgot password?",
+    "forgot_password": "Forgot your password?",
+    "reset_password": "Reset it here",
     "sso_notice": "You'll be securely redirected to sign in via Single Sign-On (SSO)."
   },
   "warnings": {
