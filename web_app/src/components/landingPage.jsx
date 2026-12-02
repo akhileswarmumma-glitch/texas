@@ -1658,8 +1658,8 @@ function ChatExperience({
               <section
                 className={
                   !showQuickInquiries
-                    ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
-                    : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+                    ? "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+                    : "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
                 }
               >
                 <div className="flex items-end gap-2 sm:gap-3">
@@ -1668,6 +1668,10 @@ function ChatExperience({
                       <textarea
                         ref={textareaRef}
                         className="block w-full min-h-[45px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-base"
+                        style={{
+                          scrollbarWidth: "none",
+                          msOverflowStyle: "none",
+                        }}
                         value={draft}
                         rows={1}
                         disabled={isVoiceActive}
@@ -1689,7 +1693,7 @@ function ChatExperience({
                         }}
                       />
 
-                      <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
+                      <div className="absolute bottom-2 right-2 items-center gap-2">
                         {!draft.trim() && (
                           <button
                             type="button"
@@ -1990,6 +1994,10 @@ function ChatExperience({
               <textarea
                 ref={textareaRef}
                 className="block w-full min-h-[56px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-base"
+                style={{
+                  scrollbarWidth: "none",
+                  msOverflowStyle: "none",
+                }}
                 value={draft}
                 rows={1}
                 disabled={isVoiceActive}
@@ -2011,7 +2019,7 @@ function ChatExperience({
                 }}
               />
 
-              <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
+              <div className="absolute bottom-2 right-2 items-center gap-2">
                 {!draft.trim() && (
                   <button
                     type="button"
@@ -2113,6 +2121,17 @@ function ChatExperience({
           />
 
       </section>
+
+      <footer
+        className={
+          mode === null
+            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 border-t border-[var(--neutral-300)] bg-[#fffaf0] px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
+            : "fixed bottom-0 left-0 z-30 w-full bg-[#fffaf0] px-3 py-2 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:px-5 sm:text-[11px] lg:right-[320px] lg:w-auto xl:right-[380px]"
+        }
+        role="note"
+      >
+        {t("landing.recording_disclaimer")}
+      </footer>
     </main>
   );
 }
