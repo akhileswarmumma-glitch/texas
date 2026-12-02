@@ -11,7 +11,7 @@
     "intro_bold": "Soy Roadie Ranger",
     "intro_sub": " — tu compañero de respuestas rápidas en el piso.",
     "description": "Puedo ayudarte con preguntas sobre Recursos Humanos, nómina, TI, operaciones de tienda, viajes y cumplimiento. Si no encuentro la respuesta, puedo abrir un ticket y ayudarte a darle seguimiento.",
-    "recording_disclaimer": "Ten en cuenta que las conversaciones pueden grabarse y utilizarse para el seguimiento de calidad y la mejora continua de nuestros agentes de IA.",
+    "recording_disclaimer": "En este entorno de desarrollo, las conversaciones se registran y son revisadas por personal autorizado con fines de resolución de problemas y mejora.",
     "prompt_cta": "Solo dime qué necesitas."
   },
   "chat": {
