@@ -198,7 +198,7 @@ function CurrentResponsePlayer({
 function AgentAvatar() {
   return (
     <div className="w-8 h-8 flex-none rounded-full bg-[var(--maroon-primary)] text-black grid place-items-center text-lg font-extrabold">
-      <img src={robotLogo} alt="Roadie Ranger" className="h-full w-full rounded-full object-contain" />
+      <img src={robotLogo} alt="Roadie Ranger" className="block h-full w-full rounded-full object-cover" />
     </div>
   );
 }
@@ -1432,7 +1432,7 @@ function ChatExperience({
             />
           </div>
           <div className="w-7 h-7 rounded-full bg-[var(--maroon-primary)] border border-[var(--neutral-400)] grid place-items-center sm:w-8 sm:h-8">
-            <img src={robotLogo} alt="Roadie Ranger" className="h-full w-full rounded-full object-contain" />
+            <img src={robotLogo} alt="Roadie Ranger" className="block h-full w-full rounded-full object-cover" />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-[11px] leading-none sm:text-sm">
