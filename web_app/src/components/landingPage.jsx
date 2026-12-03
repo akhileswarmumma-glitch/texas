@@ -1611,11 +1611,18 @@ function ChatExperience({
                 ? t("landing.greeting", { name: firstName })
                 : t("landing.greeting_default")}
             </h1>
+            <div className="mx-auto mb-3 flex h-24 w-24 items-center justify-center sm:h-32 sm:w-32">
+              <img
+                src={robotLogo}
+                alt="Roadie Ranger"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
             <p className="text-[var(--secondary-contrast)] max-w-[750px] mx-auto mb-2 text-sm sm:mb-3 sm:text-base">
               <strong>{t("landing.intro_bold")}</strong>
               {t("landing.intro_sub")}
             </p>
-            <p className="text-[var(--secondary-contrast)] max-w-[750px] mx-auto mb-3 text-sm sm:text-base">
+            <p className="text-[var(--secondary-contrast)] max-w-[750px] mx-auto mb-3 text-sm sm:mb-4 sm:text-base">
               {t("landing.description")}
             </p>
             <div className="mt-4 text-[var(--primary-bg)] font-extrabold text-xs sm:mt-6 sm:text-sm">
@@ -2126,7 +2133,7 @@ function ChatExperience({
       <footer
         className={
           mode === null
-            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
+            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] bg-[#faf5ea] max-w-[950px] -translate-x-1/2 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
             : "fixed bottom-0 left-3 right-3 z-30 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:left-4 sm:right-4 sm:px-1 sm:text-[11px] lg:left-4 lg:right-[352px] lg:px-0 xl:right-[392px]"
         }
         role="note"
