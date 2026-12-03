@@ -185,9 +185,9 @@ const ConsentPage = ({ onComplete }) => {
         className="hidden flex p-[5%] lg:flex flex-[1] flex-col text-white"
         style={{
           background: `linear-gradient(var(--success-tint), rgba(0,0,0,0.75)), url('${Designer}')`,
-          backgroundSize: "100% 100%, contain",
-          backgroundPosition: "center, center",
-          backgroundRepeat: "no-repeat, no-repeat",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
           backgroundColor: "#1f1208",
         }}
       >

@@ -49,8 +49,6 @@ export const UserProvider = ({ children, isAuthenticated }) => {
   const handleLogout = useCallback(async () => {
     sessionStorage.removeItem("userInfo");
     sessionStorage.removeItem("userEmail");
-    setUserInfo("");
-    setUserEmail("");
 
     try {
       await fetch("/logout", { method: "POST", credentials: "include" });
