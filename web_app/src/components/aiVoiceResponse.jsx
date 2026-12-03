@@ -109,6 +109,7 @@ const useVoiceAgent = (
   const responseReadyRef = useRef(false);
   const turnTextReceivedRef = useRef(false);
   const turnAudioReceivedRef = useRef(false);
+  const finalAudioReceivedRef = useRef(false); 
 
   const connectionGenerationRef = useRef(0);
   const startVoiceSessionRef = useRef(null);
@@ -163,6 +164,7 @@ const useVoiceAgent = (
     scaleInPendingRef.current = false;
 
     voiceTurnInProgressRef.current = false;
+    finalAudioReceivedRef.current = false;
     agentProcessingRef.current = false;
     responseReadyRef.current = false;
     turnTextReceivedRef.current = false;
@@ -272,6 +274,7 @@ const useVoiceAgent = (
     }
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
     if (!audioCaptureRef.current) return;   // mic wasn't ready yet (created in onopen)
+    finalAudioReceivedRef.current = false;
     try { wsRef.current.send(JSON.stringify({ type: 'start_listening',user_selected_language: languageRef.current })); } catch (e) { console.warn('start_listening failed', e); }
 
     audioCaptureRef.current.setEnabled(true);
@@ -353,6 +356,7 @@ const useVoiceAgent = (
 
       scaleInPendingRef.current = false;
       voiceTurnInProgressRef.current = false;
+      finalAudioReceivedRef.current = false;
       agentProcessingRef.current = false;
       responseReadyRef.current = false;
       turnTextReceivedRef.current = false;
@@ -592,6 +596,7 @@ const useVoiceAgent = (
           responseReadyRef.current = false;
           turnTextReceivedRef.current = false;
           turnAudioReceivedRef.current = false;
+          finalAudioReceivedRef.current = false;  
 
           voiceTurnInProgressRef.current = true;
         };
@@ -941,8 +946,9 @@ const useVoiceAgent = (
               }
 
               case 'interim_audio': {
-                setProgressLabel('');
-                setLoading?.(false);
+                if (finalAudioReceivedRef.current) break;
+                // setProgressLabel('');
+                // setLoading?.(false);
 
                 try {
                   const base64Audio =
@@ -973,6 +979,7 @@ const useVoiceAgent = (
                       url,
                       blob,
                       format,
+                      kind: 'interim'
                     });
                   }
                 } catch (err) {
@@ -983,6 +990,7 @@ const useVoiceAgent = (
               }
 
               case 'agent_audio': {
+                finalAudioReceivedRef.current = true;
                 agentProcessingRef.current = true;
                 setProgressLabel('');
                 setLoading?.(false);
@@ -1016,6 +1024,7 @@ const useVoiceAgent = (
                       url,
                       blob,
                       format,
+                      kind: 'final',
                     });
                   } else {
                     // Preserve existing internal playback fallback.
@@ -1265,6 +1274,7 @@ const useVoiceAgent = (
                   responseReadyRef.current = false;
                   turnTextReceivedRef.current = false;
                   turnAudioReceivedRef.current = false;
+                  finalAudioReceivedRef.current = false;
                   voiceTurnInProgressRef.current = false;
                   pendingUserMessageIdRef.current = null;
 
@@ -1371,6 +1381,7 @@ const useVoiceAgent = (
             responseReadyRef.current = false;
             turnTextReceivedRef.current = false;
             turnAudioReceivedRef.current = false;
+            finalAudioReceivedRef.current = false; 
             currentTurnResponseIdRef.current = null;
             pendingUserMessageIdRef.current = null;
 
@@ -1427,6 +1438,7 @@ const useVoiceAgent = (
             pendingUserMessageIdRef.current = null;
             currentTurnResponseIdRef.current = null;
             voiceTurnInProgressRef.current = false;
+            finalAudioReceivedRef.current = false;
             agentProcessingRef.current = false;
             responseReadyRef.current = false;
             turnTextReceivedRef.current = false;
@@ -1449,6 +1461,7 @@ const useVoiceAgent = (
           scaleInPendingRef.current = false;
 
           voiceTurnInProgressRef.current = false;
+          finalAudioReceivedRef.current = false;
           agentProcessingRef.current = false;
           responseReadyRef.current = false;
           turnTextReceivedRef.current = false;

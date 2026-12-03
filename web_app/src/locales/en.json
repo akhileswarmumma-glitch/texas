@@ -70,7 +70,7 @@
     "login_button": "Login",
     "forgot_password": "Forgot your password?",
     "reset_password": "Reset it here",
-    "reset_notice": "Reset it yourself in a few minutes. No ticket or chat needed.",
+    "reset_notice": "Reset it yourself in a few easy steps. No ticket or chat needed.",
     "sso_notice": "You'll be securely redirected to sign in via Single Sign-On (SSO)."
   },
   "warnings": {

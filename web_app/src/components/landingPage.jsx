@@ -28,6 +28,7 @@ import WarningPopUp from "./warningPopUp.jsx";
 import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
 import { useTranslation } from "react-i18next";
+import { useUser } from "../context/UserContext.jsx";
 
 function formatDuration(t) {
   if (!t && t !== 0) return "0:00";
@@ -1676,10 +1677,6 @@ function ChatExperience({
                       <textarea
                         ref={textareaRef}
                         className="block w-full min-h-[45px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-base"
-                        style={{
-                          scrollbarWidth: "none",
-                          msOverflowStyle: "none",
-                        }}
                         value={draft}
                         rows={1}
                         disabled={isVoiceActive}
@@ -2002,10 +1999,6 @@ function ChatExperience({
               <textarea
                 ref={textareaRef}
                 className="block w-full min-h-[56px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-base"
-                style={{
-                  scrollbarWidth: "none",
-                  msOverflowStyle: "none",
-                }}
                 value={draft}
                 rows={1}
                 disabled={isVoiceActive}
@@ -2146,41 +2139,8 @@ function ChatExperience({
 }
 
 const LandingPage = () => {
-  const [userInfo, setUserInfo] = useState("");
-  const [userEmail, setUserEmail] = useState("");
+  const { userInfo, userEmail, handleLogout } = useUser();
   const [sessionId, setSessionId] = useState("");
-
-  useEffect(() => {
-    const cachedName = sessionStorage.getItem("userInfo");
-    const cachedEmail = sessionStorage.getItem("userEmail");
-    if (cachedName) setUserInfo(cachedName);
-       if (cachedEmail) setUserEmail(cachedEmail);
-
-    const fetchUserDetails = async () => {
-      try {
-        const apiBase = (import.meta.env.VITE_API_BASE || "").replace(
-          /\/+$/,
-          "",
-        );
-        const response = await fetch(`${apiBase || ""}/get_user_details`, {
-          method: "GET",
-          credentials: "include",
-        });
-        if (!response.ok) return;
-        const responseData = await response.json();
-        const data = responseData.data || {};
-        const name = data.name || "";
-        const email = data.preferred_username || "";
-        if (name) sessionStorage.setItem("userInfo", name);
-        if (email) sessionStorage.setItem("userEmail", email);
-        setUserInfo(name);
-        setUserEmail(email);
-      } catch (error) {
-        console.error("Failed to fetch user details:", error);
-      }
-    };
-    void fetchUserDetails();
-  }, []);
 
   const handleNewChat = useCallback(async () => {
     try {
@@ -2205,21 +2165,11 @@ const LandingPage = () => {
       console.error("Failed to start new chat session:", error);
     }
     return "";
-  }, []);
+  }, [handleLogout]);
 
   // useEffect(() => {
   //   void handleNewChat();
   // }, [handleNewChat]);
-
-  const handleLogout = useCallback(async () => {
-    sessionStorage.removeItem("userInfo");
-    sessionStorage.removeItem("userEmail");
-    try {
-      await fetch("/logout", { method: "POST", credentials: "include" });
-    } finally {
-      window.location.href = "/";
-    }
-  }, []);
 
   const firstName = useMemo(
     () => (userInfo ? userInfo.split(" ")[0] : "Roadie"),

@@ -5,23 +5,17 @@ export class AudioPlayback {
     this._nextStart = 0;
     this._activeSrcs = [];
     this._paused = false;
-    this._bufferQueue = [];
-    this._maxAheadSeconds = 0.12;
   }
 
   async init() {
     this._context = new AudioContext({ sampleRate: 24000 });
     this._nextStart = this._context.currentTime;
     this._activeSrcs = [];
+    try { await this._context.resume(); } catch (_) { }
   }
 
   enqueue(base64) {
     if (!this._context) return;
-
-    if (this._paused) {
-      this._bufferQueue.push(base64);
-      return;
-    }
 
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -40,13 +34,8 @@ export class AudioPlayback {
     src.buffer = buf;
     src.connect(this._context.destination);
 
-    const now = this._context.currentTime;
-    let start = Math.max(this._nextStart, now);
-    // Keep the scheduled queue short so pause and barge-in take effect quickly.
-    if (start - now > this._maxAheadSeconds) {
-      this.flush();
-      start = this._context.currentTime;
-    }
+    // Chunks play back-to-back. No cap on how far ahead we schedule.
+    const start = Math.max(this._nextStart, this._context.currentTime);
     src.start(start);
     this._nextStart = start + buf.duration;
 
@@ -57,29 +46,26 @@ export class AudioPlayback {
     };
   }
 
+  // Used for barge-in: stop everything immediately.
   flush() {
     if (!this._context) return;
     for (const src of this._activeSrcs) {
       try { src.stop(); } catch (_) { }
     }
     this._activeSrcs = [];
-    this._bufferQueue = [];
     this._nextStart = this._context.currentTime;
   }
 
   pause() {
-    if (!this._context) return;
+    if (!this._context || this._paused) return;
     this._paused = true;
-    this.flush();
+    this._context.suspend();   // freezes the clock; scheduled audio is kept
   }
 
   resume() {
-    if (!this._context) return;
+    if (!this._context || !this._paused) return;
     this._paused = false;
-    while (this._bufferQueue.length > 0) {
-      const base64 = this._bufferQueue.shift();
-      try { this.enqueue(base64); } catch (_) { }
-    }
+    this._context.resume();    // continues exactly where it stopped
   }
 
   close() {
@@ -87,6 +73,6 @@ export class AudioPlayback {
     this._context = null;
     this._nextStart = 0;
     this._activeSrcs = [];
-    this._bufferQueue = [];
+    this._paused = false;
   }
 }

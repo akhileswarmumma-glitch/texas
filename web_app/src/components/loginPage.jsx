@@ -70,13 +70,12 @@ const LoginPage = () => {
                         href="https://sspr.txrh.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-[8px] border-2 border-[var(--success-tint)] bg-white px-4 text-center text-[13px] font-semibold text-[var(--success-tint)] transition hover:bg-[rgba(13,71,161,0.04)]"
+                        className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-[8px] border-2 border-[var(--success-tint)] bg-white px-4 text-center text-[12px] font-semibold text-[var(--success-tint)] transition hover:bg-[rgba(13,71,161,0.04)]"
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M14.5 9.5 19 5m-2.5 0H19v2.5M9.5 14.5 5 19m2.5 0H5v-2.5" />
+                            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
                         </svg>
-                        <span>{t("login.forgot_password")} <span className="underline underline-offset-2">{t("login.reset_password")}</span></span>
+                        <span>{t("login.forgot_password")} <span>{t("login.reset_password")}</span></span>
                     </a>
                     <p className="mt-3 text-center text-[11px] text-[var(--text-muted)]">{t("login.reset_notice")}</p>
                     

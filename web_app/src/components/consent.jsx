@@ -1,8 +1,11 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
+import { FaUser } from "react-icons/fa";
+import { FiLogOut } from "react-icons/fi";
 import { useTranslation, Trans } from "react-i18next";
 import TexasLogo from "../assets/texas-logo.png";
 import Designer from "../assets/designer3.png";
 import { Dropdown } from "./dropDown.jsx";
+import { useUser } from "../context/UserContext.jsx";
 
 
 /* ------------------------------------------------------------------ */
@@ -24,7 +27,9 @@ const TOOLS = [
     desc: "Find relevant knowledge resources for your questions.",
   },
 ];
-const CONSENT_API = "http://127.0.0.1:8000/get_consent";
+
+const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/+$|\/+$/, '');
+const CONSENT_API = `${apiBase || ''}/api/consent/verify`
 
 const ICON = {
   pending: "-",
@@ -75,7 +80,10 @@ const ConsentPage = ({ onComplete }) => {
   const [links, setLinks] = useState(TOOLS.map(() => ""));
   const [cur, setCur] = useState(0);
   const [verifyFailed, setVerifyFailed] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const hasRun = useRef(false);
+
+  const { userInfo, userEmail, handleLogout } = useUser();
 
   const total = TOOLS.length;
   const tool = TOOLS[cur];
@@ -159,6 +167,14 @@ const ConsentPage = ({ onComplete }) => {
     runChecks();
   }, []);
 
+  const initials = useMemo(() => {
+    if (!userInfo) return "";
+    const parts = userInfo.trim().split(/\s+/);
+    const first = parts[0] ? parts[0][0] : "";
+    const second = parts[1] ? parts[1][0] : "";
+    return `${first}${second}`.toUpperCase();
+  }, [userInfo]);
+
   return (
     <div className="flex w-full h-screen">
       {/* LEFT PANEL */}
@@ -189,7 +205,7 @@ const ConsentPage = ({ onComplete }) => {
 
       {/* RIGHT PANEL */}
       <div className="relative flex flex-1 items-center justify-center bg-[var(--main-bg)] px-4">
-        <div className="absolute top-5 right-6 z-10">
+        <div className="absolute top-5 right-6 z-10 flex items-center gap-3">
           <Dropdown
               ariaLabel={t("header.select_language")}
               value={selectedLanguage}
@@ -201,14 +217,49 @@ const ConsentPage = ({ onComplete }) => {
                   { value: "es", label: "Español" },
               ]}
           />
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowProfile((prev) => !prev)}
+              className="w-10 h-10 cursor-pointer rounded-full border border-yellow-400 bg-yellow-400 text-black font-bold grid place-items-center text-xs"
+              aria-label={t("header.user_menu")}
+              aria-expanded={showProfile}
+            >
+              {initials || <FaUser />}
+            </button>
+
+            {showProfile && (
+              <div className="absolute right-0 top-12 min-w-[140px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg z-50">
+                <div className="border-b border-gray-100 px-4 py-3">
+                  <p className="truncate text-sm font-semibold text-gray-900">
+                    {userInfo || "Roadie"}
+                  </p>
+                  <p className="truncate text-xs text-gray-500">
+                    {userEmail || ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center justify-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
+                >
+                  <FiLogOut size={16} /> {t("header.logout")}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <div className="w-[90%] max-w-[520px] bg-[var(--white-100)] rounded-[22px] p-8 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
-          <h3 className="text-[var(--primary-lighter)]">
-            {t("consent.card_title")}
-          </h3>
-          <p className="mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
-            {t("consent.progress", { current: cur + 1, total })}
-          </p>
+          <div>
+            <div>
+              <h3 className="text-[var(--primary-lighter)]">
+                {t("consent.card_title")}
+              </h3>
+              <p className="mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
+                {t("consent.progress", { current: cur + 1, total })}
+              </p>
+            </div>
+          </div>
 
           {/* Progress segments */}
           <div className="flex gap-[6px] my-[14px]">

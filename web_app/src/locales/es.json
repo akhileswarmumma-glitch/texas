@@ -79,7 +79,7 @@
     "login_button": "Iniciar sesión",
     "forgot_password": "¿Olvidaste tu contraseña?",
     "reset_password": "Restablécela aquí",
-    "reset_notice": "Restablécela usted mismo en pocos minutos. No necesita un ticket ni chatear.",
+    "reset_notice": "Restablécelo tú mismo en unos sencillos pasos. No hace falta abrir un ticket ni usar el chat.",
     "sso_notice": "Serás redirigido de forma segura para iniciar sesión mediante inicio de sesión único (SSO)."
   },
   "consent": {
