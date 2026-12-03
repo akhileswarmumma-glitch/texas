@@ -7,12 +7,12 @@ import ConsentPage from "./components/consent.jsx";
 
 function App() {
   const [loading, setLoading] = useState(true);
-  const [isAuthenticated, setAuthenticated] = useState(true);
+  const [isAuthenticated, setAuthenticated] = useState(false);
   const [needsConsent, setNeedsConsent] = useState(false);
 
-  // useEffect(() => {
-  //   checkAuth();
-  // }, []);
+  useEffect(() => {
+    checkAuth();
+  }, []);
 
   const checkAuth = async () => {
     try {
@@ -42,9 +42,9 @@ function App() {
     setNeedsConsent(false);
   };
 
-  // if (loading) {
-  //   return <div>Loading...</div>;
-  // }
+  if (loading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <Routes>

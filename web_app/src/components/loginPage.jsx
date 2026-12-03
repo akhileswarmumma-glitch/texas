@@ -59,18 +59,26 @@ const LoginPage = () => {
                     <h5 className="text-xl text-[var(--success-tint)]">{t("login.card_title")}</h5>
                     <p className="pl-[2%] pt-[2%] m-[0px_0px_32px_0px] text-center text-[var(--text-muted)] text-sm leading-6">{t("login.card_subtitle")}</p>
                     <button onClick={handleLogin} className="w-full h-[50px] bg-[var(--tertiary-shade)] text-[var(--primary-contrast)] text-[15px] font-[700] border-none rounded-[8px] cursor-pointer">{t("login.login_button")}</button>
-                    <p className="mt-4 text-center text-[13px] text-[var(--text-muted)]">
-                        <span>{t("login.forgot_password")} </span>
-                        <a
-                            href="https://sspr.txrh.com"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-[var(--success-tint)] hover:underline"
-                        >
-                            {t("login.reset_password")}
-                        </a>
-                    </p>
-                    <p className="text-[var(--text-muted)] mt-[5%] text-[13px] text-center">{t("login.sso_notice")}</p>
+                    <p className="mt-4 text-center text-[11px] text-[var(--text-muted)]">{t("login.sso_notice")}</p>
+                    <div className="mt-4 flex w-full items-center gap-3 text-[10px] text-[var(--text-muted)]">
+                        <div className="h-px flex-1 bg-[var(--neutral-300)]" />
+                        <span>OR</span>
+                        <div className="h-px flex-1 bg-[var(--neutral-300)]" />
+                    </div>
+                    <a
+                        href="https://sspr.txrh.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-[8px] border-2 border-[var(--success-tint)] bg-white px-4 text-center text-[13px] font-semibold text-[var(--success-tint)] transition hover:bg-[rgba(13,71,161,0.04)]"
+                    >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M14.5 9.5 19 5m-2.5 0H19v2.5M9.5 14.5 5 19m2.5 0H5v-2.5" />
+                        </svg>
+                        <span>{t("login.forgot_password")} <span className="underline underline-offset-2">{t("login.reset_password")}</span></span>
+                    </a>
+                    <p className="mt-3 text-center text-[11px] text-[var(--text-muted)]">{t("login.reset_notice")}</p>
+                    
                 </div>
             
             </div>
