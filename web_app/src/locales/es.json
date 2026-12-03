@@ -111,6 +111,7 @@
       "needs_notice": "Aún no pudimos confirmar el consentimiento. Por favor, otórgalo e inténtalo de nuevo.",
       "consent_instructions": "<bold>{{toolName}}</bold> necesita tu permiso para actuar en tu nombre. Haz clic en <bold>Otorgar consentimiento</bold> para aprobarlo en una nueva pestaña, luego regresa aquí y haz clic en <bold>Verificar consentimiento</bold>.",
       "provide_consent_btn": "Otorgar consentimiento para {{toolName}}",
+      "waiting_for_consent": "Esperando a que se complete el consentimiento",
       "verify_consent_btn": "Verificar consentimiento",
       "verifying_message": "Confirmando consentimiento para {{toolName}}...",
       "error_message": "No pudimos verificar el consentimiento para {{toolName}}. Por favor, inténtalo de nuevo.",

@@ -80,6 +80,7 @@ const ConsentPage = ({ onComplete }) => {
   const [links, setLinks] = useState(TOOLS.map(() => ""));
   const [cur, setCur] = useState(0);
   const [verifyFailed, setVerifyFailed] = useState(false);
+  const [consentWaiting, setConsentWaiting] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const hasRun = useRef(false);
 
@@ -114,6 +115,7 @@ const ConsentPage = ({ onComplete }) => {
 
   const runChecks = async (start = 0, afterConsent = false) => {
     setVerifyFailed(false);
+    setConsentWaiting(false);
     setStatus((prev) =>
       prev.map((s, idx) =>
         idx < start ? s : idx === start ? (afterConsent ? "verify" : "checking") : "pending"
@@ -158,6 +160,7 @@ const ConsentPage = ({ onComplete }) => {
     if (!link) return;
     window.open(link, "_blank", "noopener,noreferrer");
     setVerifyFailed(false);
+    setConsentWaiting(true);
     setToolStatus(cur, "popup");
   };
 
@@ -349,12 +352,14 @@ const ConsentPage = ({ onComplete }) => {
                   <button
                     type="button"
                     onClick={handleConsentClick}
-                    disabled={!links[cur]}
+                    disabled={!links[cur] || consentWaiting}
                     className="text-[10px] p-3 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {t("consent.actions.provide_consent_btn", {
-                      toolName: currentToolName,
-                    })}
+                    {consentWaiting
+                      ? t("consent.actions.waiting_for_consent")
+                      : t("consent.actions.provide_consent_btn", {
+                          toolName: currentToolName,
+                        })}
                   </button>
 
                   <button

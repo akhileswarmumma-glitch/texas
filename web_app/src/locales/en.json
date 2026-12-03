@@ -111,6 +111,7 @@
       "needs_notice": "We couldn't confirm consent yet. Please provide consent and try again.",
       "consent_instructions": "<bold>{{toolName}}</bold> needs your permission to act on your behalf. Click <bold>Provide consent</bold> to approve it in a new tab, then come back here and click <bold>Verify consent</bold>.",
       "provide_consent_btn": "Provide consent for {{toolName}}",
+      "waiting_for_consent": "Waiting for consent to be completed",
       "verify_consent_btn": "Verify consent",
       "verifying_message": "Verifying consent for {{toolName}}...",
       "error_message": "We couldn't check consent for {{toolName}}. Please try again.",
