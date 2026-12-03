@@ -26,6 +26,7 @@ import useTextAgent from "./aiTextResponse.jsx";
 import useVoiceAgent from "./aiVoiceResponse.jsx";
 import WarningPopUp from "./warningPopUp.jsx";
 import texasLogo from "../assets/texas-logo.png";
+import robotLogo from "../assets/robot-logo.png";
 import { useTranslation } from "react-i18next";
 
 function formatDuration(t) {
@@ -197,7 +198,7 @@ function CurrentResponsePlayer({
 function AgentAvatar() {
   return (
     <div className="w-8 h-8 flex-none rounded-full bg-[var(--maroon-primary)] text-black grid place-items-center text-lg font-extrabold">
-      🤠
+      <img src={robotLogo} alt="Roadie Ranger" className="h-full w-full rounded-full object-contain" />
     </div>
   );
 }
@@ -1430,8 +1431,8 @@ function ChatExperience({
               }}
             />
           </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--maroon-primary)] border border-[var(--neutral-400)] text-black grid place-items-center text-sm font-extrabold sm:w-8 sm:h-8 sm:text-base">
-            🤠
+          <div className="w-7 h-7 rounded-full bg-[var(--maroon-primary)] border border-[var(--neutral-400)] grid place-items-center sm:w-8 sm:h-8">
+            <img src={robotLogo} alt="Roadie Ranger" className="h-full w-full rounded-full object-contain" />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-[11px] leading-none sm:text-sm">
