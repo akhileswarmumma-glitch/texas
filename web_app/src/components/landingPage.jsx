@@ -2134,7 +2134,7 @@ function ChatExperience({
         className={
           mode === null
             ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] bg-[#faf5ea] max-w-[950px] -translate-x-1/2 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
-            : "fixed bottom-0 left-3 right-3 z-30 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:left-4 sm:right-4 sm:px-1 sm:text-[11px] lg:left-4 lg:right-[352px] lg:px-0 xl:right-[392px]"
+            : "fixed bottom-0 left-3 right-3 z-30 px-3 py-1 bg-[#faf5ea] text-center text-[10px] leading-4 text-[var(--text-muted)] sm:left-4 sm:right-4 sm:px-1 sm:text-[11px] lg:left-4 lg:right-[352px] lg:px-0 xl:right-[392px]"
         }
         role="note"
       >
