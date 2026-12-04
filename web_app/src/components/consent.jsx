@@ -52,7 +52,8 @@ const iconStyle = (s) => {
     return "border-[var(--success-default)] bg-[var(--success-default)] text-[var(--success-contrast)]";
   if (s === "needs" || s === "error")
     return "border-[var(--warning-default)] text-[var(--warning-default)]";
-  if (s === "popup") return "border-[#0f6cbd] text-[#0f6cbd]";
+  if (s === "popup")
+    return "border-[var(--maroon-primary)] text-[var(--maroon-primary)]";
   if (s === "pending")
     return "border-[var(--neutral-400)] text-[var(--text-muted)]";
   return "border-[var(--primary-lighter)] text-[var(--primary-lighter)]";
@@ -191,13 +192,13 @@ const ConsentPage = ({ onComplete }) => {
     <div className="flex w-full min-h-screen">
       {/* LEFT PANEL */}
       <div
-        className="hidden p-[5%] lg:flex flex-[1] flex-col text-white"
+        className="hidden p-[5%] lg:flex flex-[1] flex-col text-[var(--white-100)]"
         style={{
           background: `linear-gradient(var(--success-tint), rgba(0,0,0,0.75)), url('${Designer}')`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
-          backgroundColor: "#1f1208",
+          backgroundColor: "var(--black-900)",
         }}
       >
         <div className="flex h-[60px] font-extrabold">
@@ -209,7 +210,7 @@ const ConsentPage = ({ onComplete }) => {
           <p className="mt-5 text-[var(--neutral-200)] max-w-[500px] text-xl leading-8">
             {t("consent.hero_subtitle")}
           </p>
-          <div className="text-xs text-white/50 mt-[10%]">
+          <div className="text-xs text-[var(--white-100)]/50 mt-[10%]">
             {t("login.copyright", { year: new Date().getFullYear() })}
           </div>
         </div>
@@ -233,7 +234,7 @@ const ConsentPage = ({ onComplete }) => {
             <button
               type="button"
               onClick={() => setShowProfile((prev) => !prev)}
-              className="w-10 h-10 cursor-pointer rounded-full border border-yellow-400 bg-yellow-400 text-black font-bold grid place-items-center text-xs"
+              className="w-10 h-10 cursor-pointer rounded-full border border-[var(--primary-bg)] bg-[var(--primary-bg)] text-[var(--black-950)] font-bold grid place-items-center text-xs"
               aria-label={t("header.user_menu")}
               aria-expanded={showProfile}
             >
@@ -241,19 +242,19 @@ const ConsentPage = ({ onComplete }) => {
             </button>
 
             {showProfile && (
-              <div className="absolute right-0 top-12 min-w-[140px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg z-50">
-                <div className="border-b border-gray-100 px-4 py-3">
-                  <p className="truncate text-sm font-semibold text-gray-900">
+              <div className="absolute right-0 top-12 min-w-[140px] overflow-hidden rounded-xl border border-[var(--neutral-300)] bg-[var(--white-100)] shadow-lg z-50">
+                <div className="border-b border-[var(--neutral-200)] px-4 py-3">
+                  <p className="truncate text-sm font-semibold text-[var(--black-900)]">
                     {userInfo || "Roadie"}
                   </p>
-                  <p className="truncate text-xs text-gray-500">
+                  <p className="truncate text-xs text-[var(--text-muted)]">
                     {userEmail || ""}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center justify-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-3 px-4 py-3 text-sm text-[var(--text-body)] hover:bg-[var(--neutral-200)] cursor-pointer"
                 >
                   <FiLogOut size={16} /> {t("header.logout")}
                 </button>
@@ -335,7 +336,7 @@ const ConsentPage = ({ onComplete }) => {
                         </div>
                       </div>
 
-                      <span className="shrink-0 px-2.5 py-1 rounded-full text-[length:var(--body-xs-size)] font-bold flex items-center bg-yellow-400/25 text-[var(--black-900)]">
+                      <span className="shrink-0 px-2.5 py-1 rounded-full text-[length:var(--body-xs-size)] font-bold flex items-center bg-[var(--primary-bg)]/25 text-[var(--black-900)]">
                         {(s === "checking" || step2Verifying) && <Spinner />}
                         {s === "checking"
                           ? t("consent.status.checking")
@@ -370,7 +371,7 @@ const ConsentPage = ({ onComplete }) => {
                         <button
                           type="button"
                           onClick={() => runChecks(i)}
-                          className="text-[10px] px-3 py-2 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer shrink-0"
+                          className="text-[10px] px-3 py-2 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--tertiary-shade)] cursor-pointer shrink-0"
                         >
                           {t("consent.actions.retry_btn")}
                         </button>
@@ -383,10 +384,10 @@ const ConsentPage = ({ onComplete }) => {
                         {/* STEP 1 · AUTHORIZE */}
                         <div className="px-4 py-3.5 flex gap-3.5 border-t border-[var(--neutral-300)]">
                           <div
-                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-white ${
+                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-[var(--white-100)] ${
                               step1Done
                                 ? "bg-[var(--success-default)]"
-                                : "bg-[var(--tertiary-shade)]"
+                                : "bg-[var(--maroon-primary)]"
                             }`}
                           >
                             {step1Done ? "✓" : "1"}
@@ -394,7 +395,7 @@ const ConsentPage = ({ onComplete }) => {
 
                           <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--tertiary-shade)] uppercase">
+                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--maroon-primary)] uppercase">
                                 {t("consent.step1.badge", {
                                   defaultValue: "STEP 1 · AUTHORIZE",
                                 })}
@@ -434,7 +435,7 @@ const ConsentPage = ({ onComplete }) => {
                                 type="button"
                                 onClick={() => handleStep1Click(i)}
                                 disabled={!links[i]}
-                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--tertiary-shade)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {t("consent.actions.provide_consent_btn", {
                                   toolName: toolTitle,
@@ -445,7 +446,7 @@ const ConsentPage = ({ onComplete }) => {
                           </div>
                         </div>
 
-                        {/* STEP 2 · CONSENT */}
+                        {/* STEP 2 · VERIFY */}
                         <div
                           className={`px-4 py-3.5 flex gap-3.5 border-t border-[var(--neutral-300)] transition-opacity ${
                             step2Live || step2Verifying
@@ -454,11 +455,11 @@ const ConsentPage = ({ onComplete }) => {
                           }`}
                         >
                           <div
-                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-white ${
+                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-[var(--white-100)] ${
                               step2Done
                                 ? "bg-[var(--success-default)]"
                                 : step2Live || step2Verifying
-                                ? "bg-[var(--tertiary-shade)]"
+                                ? "bg-[var(--maroon-primary)]"
                                 : "bg-[var(--neutral-400)]"
                             }`}
                           >
@@ -467,7 +468,7 @@ const ConsentPage = ({ onComplete }) => {
 
                           <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--tertiary-shade)] uppercase">
+                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--maroon-primary)] uppercase">
                                 {t("consent.step2.badge", {
                                   defaultValue: "STEP 2 · Verify",
                                 })}
@@ -511,7 +512,7 @@ const ConsentPage = ({ onComplete }) => {
                               <button
                                 type="button"
                                 onClick={() => handleStep2Click(i)}
-                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-white bg-[var(--success-default)] cursor-pointer"
+                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
                               >
                                 {t("consent.actions.verify_consent_btn")}
                               </button>
