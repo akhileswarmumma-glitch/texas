@@ -7,7 +7,6 @@ import Designer from "../assets/designer3.png";
 import { Dropdown } from "./dropDown.jsx";
 import { useUser } from "../context/UserContext.jsx";
 
-
 /* ------------------------------------------------------------------ */
 /* TOOLS + API                                                         */
 /* ------------------------------------------------------------------ */
@@ -28,8 +27,9 @@ const TOOLS = [
   },
 ];
 
-const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/+$|\/+$/, '');
-const CONSENT_API = `${apiBase || ''}/api/consent/verify`
+const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$|\/+$/, "");
+// const CONSENT_API = `${apiBase || ''}/api/consent/verify`
+const CONSENT_API = "http://127.0.0.1:8000/get_consent";
 
 const ICON = {
   pending: "-",
@@ -80,15 +80,12 @@ const ConsentPage = ({ onComplete }) => {
   const [links, setLinks] = useState(TOOLS.map(() => ""));
   const [cur, setCur] = useState(0);
   const [verifyFailed, setVerifyFailed] = useState(false);
-  const [consentWaiting, setConsentWaiting] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const hasRun = useRef(false);
 
   const { userInfo, userEmail, handleLogout } = useUser();
 
-  const total = TOOLS.length;
-  const tool = TOOLS[cur];
-  const currentToolName = t(`consent.tools.${tool.key}.name`);
+  const totalServices = TOOLS.length;
 
   const setToolStatus = (i, value) =>
     setStatus((prev) => prev.map((s, idx) => (idx === i ? value : s)));
@@ -97,7 +94,7 @@ const ConsentPage = ({ onComplete }) => {
     setLinks((prev) => prev.map((l, idx) => (idx === i ? value : l)));
 
   // One API call for one tool
-  const verifyTool = async (toolId,toolName) => {
+  const verifyTool = async (toolId, toolName) => {
     const response = await fetch(CONSENT_API, {
       method: "POST",
       headers: {
@@ -115,10 +112,15 @@ const ConsentPage = ({ onComplete }) => {
 
   const runChecks = async (start = 0, afterConsent = false) => {
     setVerifyFailed(false);
-    setConsentWaiting(false);
     setStatus((prev) =>
       prev.map((s, idx) =>
-        idx < start ? s : idx === start ? (afterConsent ? "verify" : "checking") : "pending"
+        idx < start
+          ? s
+          : idx === start
+          ? afterConsent
+            ? "verify"
+            : "checking"
+          : "pending"
       )
     );
     setLinks((prev) => prev.map((l, idx) => (idx < start ? l : "")));
@@ -155,13 +157,18 @@ const ConsentPage = ({ onComplete }) => {
     }
   };
 
-  const handleConsentClick = () => {
-    const link = links[cur];
+  // Step 1 handler: Opens external tab to authorize access
+  const handleStep1Click = (index) => {
+    const link = links[index];
     if (!link) return;
     window.open(link, "_blank", "noopener,noreferrer");
     setVerifyFailed(false);
-    setConsentWaiting(true);
-    setToolStatus(cur, "popup");
+    setToolStatus(index, "popup");
+  };
+
+  // Step 2 handler: Verifies/confirms consent with backend
+  const handleStep2Click = (index) => {
+    runChecks(index, true);
   };
 
   useEffect(() => {
@@ -178,11 +185,13 @@ const ConsentPage = ({ onComplete }) => {
     return `${first}${second}`.toUpperCase();
   }, [userInfo]);
 
+  const completedServicesCount = status.filter((s) => s === "ok").length;
+
   return (
-    <div className="flex w-full h-screen">
+    <div className="flex w-full min-h-screen">
       {/* LEFT PANEL */}
       <div
-        className="hidden flex p-[5%] lg:flex flex-[1] flex-col text-white"
+        className="hidden p-[5%] lg:flex flex-[1] flex-col text-white"
         style={{
           background: `linear-gradient(var(--success-tint), rgba(0,0,0,0.75)), url('${Designer}')`,
           backgroundSize: "cover",
@@ -207,18 +216,18 @@ const ConsentPage = ({ onComplete }) => {
       </div>
 
       {/* RIGHT PANEL */}
-      <div className="relative flex flex-1 items-center justify-center bg-[var(--main-bg)] px-4">
+      <div className="relative flex flex-1 items-center justify-center bg-[var(--main-bg)] px-4 py-16">
         <div className="absolute top-5 right-6 z-10 flex items-center gap-3">
           <Dropdown
-              ariaLabel={t("header.select_language")}
-              value={selectedLanguage}
-              onChange={(lang) => {
-                void i18n.changeLanguage(lang);
-              }}
-              options={[
-                  { value: "en", label: "English" },
-                  { value: "es", label: "Español" },
-              ]}
+            ariaLabel={t("header.select_language")}
+            value={selectedLanguage}
+            onChange={(lang) => {
+              void i18n.changeLanguage(lang);
+            }}
+            options={[
+              { value: "en", label: "English" },
+              { value: "es", label: "Español" },
+            ]}
           />
           <div className="relative">
             <button
@@ -252,19 +261,23 @@ const ConsentPage = ({ onComplete }) => {
             )}
           </div>
         </div>
-        <div className="w-[90%] max-w-[520px] bg-[var(--white-100)] rounded-[22px] p-8 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
+
+        {/* MAIN CARD */}
+        <div className="w-[90%] max-w-[540px] bg-[var(--white-100)] rounded-[22px] p-8 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
           <div>
-            <div>
-              <h3 className="text-[var(--primary-lighter)]">
-                {t("consent.card_title")}
-              </h3>
-              <p className="mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
-                {t("consent.progress", { current: cur + 1, total })}
-              </p>
-            </div>
+            <h3 className="text-[var(--primary-lighter)]">
+              {t("consent.card_title")}
+            </h3>
+            <p className="mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
+              {t("consent.services_progress", {
+                defaultValue: "{{done}} of {{total}} services completed",
+                done: completedServicesCount,
+                total: totalServices,
+              })}
+            </p>
           </div>
 
-          {/* Progress segments */}
+          {/* 2-Segment Service Progress Bar */}
           <div className="flex gap-[6px] my-[14px]">
             {TOOLS.map((tItem, i) => {
               const s = status[i];
@@ -277,138 +290,287 @@ const ConsentPage = ({ onComplete }) => {
               return (
                 <div
                   key={tItem.key}
-                  className={`flex-1 h-[6px] rounded-[3px] border ${cls}`}
+                  className={`flex-1 h-[6px] rounded-[3px] border transition-colors ${cls}`}
                 />
               );
             })}
           </div>
 
-          {/* Tool rows */}
-          <div>
+          {/* Tool Rows */}
+          <div className="flex flex-col gap-3 mt-4">
             {TOOLS.map((tItem, i) => {
               const s = status[i];
+              const isActive = i === cur && s !== "ok";
+              const toolTitle = t(`consent.tools.${tItem.key}.name`);
+              const toolDesc = t(`consent.tools.${tItem.key}.desc`);
+
+              const step1Done = s === "popup" || s === "verify" || s === "ok";
+              const step2Done = s === "ok";
+              const step1Live = s === "needs";
+              const step2Live = s === "popup";
+              const step2Verifying = s === "verify";
+
+              // Show expanded Step 1 & Step 2 ONLY for the active tool currently undergoing consent/verification/error
+              if (isActive) {
+                return (
+                  <div
+                    key={tItem.key}
+                    className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border-2 border-[var(--primary-lighter)]"
+                  >
+                    {/* Active Tool Header */}
+                    <div className="px-4 py-3 bg-[var(--main-bg)] flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="text-[length:var(--body-xs-size)] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                          {t("consent.service_label", {
+                            defaultValue: "SERVICE {{current}} OF {{total}}",
+                            current: i + 1,
+                            total: totalServices,
+                          })}
+                        </span>
+                        <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)] leading-tight">
+                          {toolTitle}
+                        </div>
+                        <div className="text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
+                          {toolDesc}
+                        </div>
+                      </div>
+
+                      <span className="shrink-0 px-2.5 py-1 rounded-full text-[length:var(--body-xs-size)] font-bold flex items-center bg-yellow-400/25 text-[var(--black-900)]">
+                        {(s === "checking" || step2Verifying) && <Spinner />}
+                        {s === "checking"
+                          ? t("consent.status.checking")
+                          : s === "error"
+                          ? t("consent.status.error")
+                          : t("consent.status.in_progress", {
+                              defaultValue: "In progress",
+                            })}
+                      </span>
+                    </div>
+
+                    {/* Checking State */}
+                    {s === "checking" && (
+                      <div className="px-4 py-3 border-t border-[var(--neutral-300)] flex items-center text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
+                        <Spinner />
+                        <span>
+                          {t("consent.actions.checking_message", {
+                            toolName: toolTitle,
+                          })}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Error State */}
+                    {s === "error" && (
+                      <div className="px-4 py-3 border-t border-[var(--neutral-300)] flex items-center justify-between gap-3">
+                        <span className="text-[length:var(--body-xs-size)] text-[var(--danger-default)] font-semibold">
+                          {t("consent.actions.error_message", {
+                            toolName: toolTitle,
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => runChecks(i)}
+                          className="text-[10px] px-3 py-2 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer shrink-0"
+                        >
+                          {t("consent.actions.retry_btn")}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Step 1 & Step 2 shown only when consent is needed/in-progress for this tool */}
+                    {(s === "needs" || s === "popup" || s === "verify") && (
+                      <>
+                        {/* STEP 1 · AUTHORIZE */}
+                        <div className="px-4 py-3.5 flex gap-3.5 border-t border-[var(--neutral-300)]">
+                          <div
+                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-white ${
+                              step1Done
+                                ? "bg-[var(--success-default)]"
+                                : "bg-[var(--tertiary-shade)]"
+                            }`}
+                          >
+                            {step1Done ? "✓" : "1"}
+                          </div>
+
+                          <div className="flex-1 flex flex-col gap-1 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--tertiary-shade)] uppercase">
+                                {t("consent.step1.badge", {
+                                  defaultValue: "STEP 1 · AUTHORIZE",
+                                })}
+                              </span>
+
+                              {step1Done ? (
+                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-default)]/15 text-[var(--success-default)] text-[length:var(--body-xs-size)] font-bold">
+                                  ✓{" "}
+                                  {t("consent.step_completed", {
+                                    defaultValue: "Completed",
+                                  })}
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)]">
+                                  {t("consent.step_not_completed", {
+                                    defaultValue: "Not completed",
+                                  })}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
+                              {t("consent.step1.title", {
+                                defaultValue: "Sign in and allow access",
+                              })}
+                            </div>
+
+                            <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
+                              {t("consent.step1.desc", {
+                                defaultValue:
+                                  "Opens a new tab. Confirm there, then come back to this page.",
+                              })}
+                            </div>
+
+                            {step1Live && (
+                              <button
+                                type="button"
+                                onClick={() => handleStep1Click(i)}
+                                disabled={!links[i]}
+                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {t("consent.actions.provide_consent_btn", {
+                                  toolName: toolTitle,
+                                })}{" "}
+                                ↗
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* STEP 2 · CONSENT */}
+                        <div
+                          className={`px-4 py-3.5 flex gap-3.5 border-t border-[var(--neutral-300)] transition-opacity ${
+                            step2Live || step2Verifying
+                              ? "opacity-100"
+                              : "opacity-55"
+                          }`}
+                        >
+                          <div
+                            className={`w-[28px] h-[28px] rounded-full flex items-center justify-center font-bold text-[length:var(--body-xs-size)] shrink-0 text-white ${
+                              step2Done
+                                ? "bg-[var(--success-default)]"
+                                : step2Live || step2Verifying
+                                ? "bg-[var(--tertiary-shade)]"
+                                : "bg-[var(--neutral-400)]"
+                            }`}
+                          >
+                            {step2Done ? "✓" : "2"}
+                          </div>
+
+                          <div className="flex-1 flex flex-col gap-1 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--tertiary-shade)] uppercase">
+                                {t("consent.step2.badge", {
+                                  defaultValue: "STEP 2 · Verify",
+                                })}
+                              </span>
+
+                              <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)]">
+                                {t("consent.step_not_completed", {
+                                  defaultValue: "Not completed",
+                                })}
+                              </span>
+                            </div>
+
+                            <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
+                              {t("consent.step2.title", {
+                                defaultValue: "Give Roadie Ranger your consent",
+                              })}
+                            </div>
+
+                            {verifyFailed && (
+                              <p className="text-[length:var(--body-xs-size)] text-[var(--danger-default)] font-semibold">
+                                {t("consent.actions.needs_notice")}
+                              </p>
+                            )}
+
+                            <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
+                              {step1Done ? (
+                                <Trans
+                                  i18nKey="consent.actions.consent_instructions"
+                                  values={{ toolName: toolTitle }}
+                                  components={{ bold: <strong /> }}
+                                />
+                              ) : (
+                                t("consent.step2.locked_hint", {
+                                  defaultValue:
+                                    "Available after Step 1 is completed.",
+                                })
+                              )}
+                            </div>
+
+                            {step2Live && (
+                              <button
+                                type="button"
+                                onClick={() => handleStep2Click(i)}
+                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-white bg-[var(--success-default)] cursor-pointer"
+                              >
+                                {t("consent.actions.verify_consent_btn")}
+                              </button>
+                            )}
+
+                            {step2Verifying && (
+                              <div className="flex items-center mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
+                                <Spinner />
+                                <span>
+                                  {t("consent.actions.verifying_message", {
+                                    toolName: toolTitle,
+                                  })}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              }
+
+              // Compact row for completed ("ok") or upcoming ("pending") tools
               return (
                 <div
                   key={tItem.key}
-                  className={`flex items-center gap-3 rounded-[10px] bg-[var(--white-100)] px-3 py-[10px] mb-2 ${
-                    i === cur
-                      ? "border-2 border-[var(--success-default)]"
-                      : "border border-[var(--neutral-300)]"
-                  }`}
+                  className="flex items-center gap-3 rounded-[10px] bg-[var(--white-100)] px-3 py-[10px] border border-[var(--neutral-300)]"
                 >
-                  <div className={`${iconBase} ${iconStyle(s)}`} aria-hidden="true">
+                  <div
+                    className={`${iconBase} ${iconStyle(s)}`}
+                    aria-hidden="true"
+                  >
                     {ICON[s]}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)] leading-tight">
-                      {t(`consent.tools.${tItem.key}.name`)}
+                      {toolTitle}
                     </div>
                     <div className="text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
-                      {t(`consent.tools.${tItem.key}.desc`)}
+                      {toolDesc}
                     </div>
                   </div>
                   <div className="ml-auto max-w-[170px] text-right text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
                     {(s === "checking" || s === "verify") && <Spinner />}
-                    {t(`consent.status.${s}`)}
+                    {s === "ok" ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-default)]/15 text-[var(--success-default)] text-[length:var(--body-xs-size)] font-bold">
+                        ✓{" "}
+                        {t("consent.step_completed", {
+                          defaultValue: "Completed",
+                        })}
+                      </span>
+                    ) : (
+                      t(`consent.status.${s}`)
+                    )}
                   </div>
                 </div>
               );
             })}
-          </div>
-
-          {/* Action panel */}
-          <div
-            aria-live="polite"
-            className="my-3 min-h-[96px] rounded-[10px] border border-dashed border-[var(--neutral-400)] bg-[var(--main-bg)] p-[14px]"
-          >
-            {status[cur] === "checking" && (
-              <div className="flex items-center text-sm text-[var(--text-muted)]">
-                <Spinner />
-                <span>
-                  {t("consent.actions.checking_message", {
-                    toolName: currentToolName,
-                  })}
-                </span>
-              </div>
-            )}
-
-            {(status[cur] === "needs" || status[cur] === "popup") && (
-              <>
-                {verifyFailed && (
-                  <p className="text-sm text-[var(--danger-default)] font-semibold mb-2">
-                    {t("consent.actions.needs_notice")}
-                  </p>
-                )}
-
-                <p className="text-sm">
-                  <Trans
-                    i18nKey="consent.actions.consent_instructions"
-                    values={{ toolName: currentToolName }}
-                    components={{ bold: <strong /> }}
-                  />
-                </p>
-
-                <div className="flex items-center gap-3 mt-2">
-                  <button
-                    type="button"
-                    onClick={handleConsentClick}
-                    disabled={!links[cur] || consentWaiting}
-                    className="text-[10px] p-3 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {consentWaiting
-                      ? t("consent.actions.waiting_for_consent")
-                      : t("consent.actions.provide_consent_btn", {
-                          toolName: currentToolName,
-                        })}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => runChecks(cur, true)}
-                    disabled={status[cur] !== "popup"}
-                    className="text-[10px] p-3 rounded-[5px] font-extrabold text-white bg-[var(--success-default)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {t("consent.actions.verify_consent_btn")}
-                  </button>
-                </div>
-              </>
-            )}
-            
-            {status[cur] === "verify" && (
-              <div className="flex items-center text-sm text-[var(--text-muted)]">
-                <Spinner />
-                <span>
-                  {t("consent.actions.verifying_message", {
-                    toolName: currentToolName,
-                  })}
-                </span>
-              </div>
-            )}
-
-            {status[cur] === "error" && (
-              <>
-                <p className="text-sm text-[var(--danger-default)] font-semibold">
-                  {t("consent.actions.error_message", {
-                    toolName: currentToolName,
-                  })}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => runChecks(cur)}
-                  className="text-[10px] p-3 mt-2 rounded-[5px] font-extrabold text-white bg-[var(--tertiary-shade)] cursor-pointer"
-                >
-                  {t("consent.actions.retry_btn")}
-                </button>
-              </>
-            )}
-
-            {status[cur] === "ok" && (
-              <p className="text-sm text-[var(--success-default)] font-bold">
-                {t("consent.actions.ok_message", {
-                  toolName: currentToolName,
-                })}
-              </p>
-            )}
           </div>
         </div>
       </div>
