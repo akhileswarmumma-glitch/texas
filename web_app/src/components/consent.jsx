@@ -235,7 +235,7 @@ const ConsentPage = ({ onComplete }) => {
               type="button"
               onClick={() => setShowProfile((prev) => !prev)}
               className="w-10 h-10 cursor-pointer rounded-full border border-[var(--primary-bg)] bg-[var(--primary-bg)] text-[var(--black-950)] font-bold grid place-items-center text-xs"
-              aria-label={t("header.user_menu")}
+              aria-label={t("consent.user_menu")}
               aria-expanded={showProfile}
             >
               {initials || <FaUser />}
@@ -245,7 +245,7 @@ const ConsentPage = ({ onComplete }) => {
               <div className="absolute right-0 top-12 min-w-[140px] overflow-hidden rounded-xl border border-[var(--neutral-300)] bg-[var(--white-100)] shadow-lg z-50">
                 <div className="border-b border-[var(--neutral-200)] px-4 py-3">
                   <p className="truncate text-sm font-semibold text-[var(--black-900)]">
-                    {userInfo || "Roadie"}
+                    {userInfo || t("consent.roadie_name")}
                   </p>
                   <p className="truncate text-xs text-[var(--text-muted)]">
                     {userEmail || ""}
@@ -342,9 +342,7 @@ const ConsentPage = ({ onComplete }) => {
                           ? t("consent.status.checking")
                           : s === "error"
                           ? t("consent.status.error")
-                          : t("consent.status.in_progress", {
-                              defaultValue: "In progress",
-                            })}
+                          : t("consent.in_progress")}
                       </span>
                     </div>
 

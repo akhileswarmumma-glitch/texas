@@ -86,6 +86,23 @@
     "hero_title": "Un paso rápido antes de comenzar.",
     "hero_subtitle": "Roadie Ranger necesita tu permiso para usar algunos servicios en tu nombre. Revisaremos cada uno y solo tendrás que aprobar los que falten.",
     "card_title": "Conectando tus servicios",
+    "roadie_name": "Roadie",
+    "user_menu": "Menú de usuario",
+    "services_progress": "{{done}} de {{total}} servicios completados",
+    "service_label": "SERVICIO {{current}} DE {{total}}",
+    "step_completed": "Completado",
+    "step_not_completed": "No completado",
+    "in_progress": "En progreso",
+    "step1": {
+      "badge": "PASO 1 · AUTORIZAR",
+      "title": "Inicia sesión y permite el acceso",
+      "desc": "Se abre una pestaña nueva. Confirma allí y luego vuelve a esta página."
+    },
+    "step2": {
+      "badge": "PASO 2 · VERIFICAR",
+      "title": "Otorga tu consentimiento a Roadie Ranger",
+      "locked_hint": "Disponible después de completar el Paso 1."
+    },
     "progress": "Servicio {{current}} de {{total}}",
     "tools": {
       "snow_mcp": {
