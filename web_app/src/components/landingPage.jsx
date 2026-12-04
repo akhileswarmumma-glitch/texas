@@ -1670,6 +1670,11 @@ function ChatExperience({
                     ? "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
                     : "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
                 }
+                // className={
+                //   !showQuickInquiries
+                //     ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+                //     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+                // }
               >
                 <div className="flex items-end gap-2 sm:gap-3">
                   {mode === "text" && (
