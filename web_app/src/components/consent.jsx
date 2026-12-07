@@ -491,7 +491,7 @@ const ConsentPage = ({ onComplete }) => {
                               </p>
                             )}
 
-                            <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
+                            {/* <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
                               {step1Done ? (
                                 <Trans
                                   i18nKey="consent.actions.consent_instructions"
@@ -504,7 +504,7 @@ const ConsentPage = ({ onComplete }) => {
                                     "Available after Step 1 is completed.",
                                 })
                               )}
-                            </div>
+                            </div> */}
 
                             {step2Live && (
                               <button
