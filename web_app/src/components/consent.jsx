@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { FaUser } from "react-icons/fa";
 import { FiLogOut } from "react-icons/fi";
-import { useTranslation, Trans } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import TexasLogo from "../assets/texas-logo.png";
 import Designer from "../assets/designer3.png";
 import { Dropdown } from "./dropDown.jsx";
@@ -30,6 +30,15 @@ const TOOLS = [
 const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$|\/+$/, "");
 // const CONSENT_API = `${apiBase || ''}/api/consent/verify`
 const CONSENT_API = "http://127.0.0.1:8000/get_consent";
+
+// Optional: set your Foundry project endpoint (e.g. import.meta.env.VITE_PROJECT_ENDPOINT)
+// so popup.location.href can detect `${projectEndpoint}/consent/done` directly when same-origin
+const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
+  /\/+$/,
+  ""
+);
+
+const POPUP_TIMEOUT_MS = 1 * 60 * 1000; // 5-minute timeout per Microsoft Foundry guide
 
 const ICON = {
   pending: "-",
@@ -82,11 +91,21 @@ const ConsentPage = ({ onComplete }) => {
   const [cur, setCur] = useState(0);
   const [verifyFailed, setVerifyFailed] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
   const hasRun = useRef(false);
+  const activePopupCleanupRef = useRef(null);
+  const inFlightToolRef = useRef(null); // Single-flight guard to prevent duplicate windows
 
   const { userInfo, userEmail, handleLogout } = useUser();
-
   const totalServices = TOOLS.length;
+
+  useEffect(() => {
+    return () => {
+      if (activePopupCleanupRef.current) {
+        activePopupCleanupRef.current();
+      }
+    };
+  }, []);
 
   const setToolStatus = (i, value) =>
     setStatus((prev) => prev.map((s, idx) => (idx === i ? value : s)));
@@ -112,6 +131,9 @@ const ConsentPage = ({ onComplete }) => {
   };
 
   const runChecks = async (start = 0, afterConsent = false) => {
+    if (activePopupCleanupRef.current) {
+      activePopupCleanupRef.current();
+    }
     setVerifyFailed(false);
     setStatus((prev) =>
       prev.map((s, idx) =>
@@ -134,13 +156,13 @@ const ConsentPage = ({ onComplete }) => {
 
       try {
         const data = await verifyTool(TOOLS[i].toolId, TOOLS[i].toolName);
-        console.log("Consent API response:", data);
 
         if (data.consent_required) {
           setToolLink(i, data.consent_link || "");
           if (isVerify) {
             setVerifyFailed(true);
           }
+          // Return to Step 1 ("needs") so Provide Consent button reappears
           setToolStatus(i, "needs");
           return;
         }
@@ -158,17 +180,106 @@ const ConsentPage = ({ onComplete }) => {
     }
   };
 
-  // Step 1 handler: Opens external tab to authorize access
-  const handleStep1Click = (index) => {
-    const link = links[index];
-    if (!link) return;
-    window.open(link, "_blank", "noopener,noreferrer");
-    setVerifyFailed(false);
-    setToolStatus(index, "popup");
+  // Opens an app-controlled popup window and watches for /consent/done or close (per Foundry guide)
+  const openConsentPopup = (consentLink, consentDoneUrl) => {
+    return new Promise((resolve) => {
+      const width = 520;
+      const height = 600;
+      const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
+      const top =
+        window.screenY + Math.max(0, (window.outerHeight - height) / 2);
+
+      const features = `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+      const popup = window.open(consentLink, "mcp_consent_window", features);
+
+      if (!popup) {
+        resolve("cancelled");
+        return;
+      }
+
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        window.clearInterval(pollId);
+        window.clearTimeout(timeoutId);
+        activePopupCleanupRef.current = null;
+        if (!popup.closed) {
+          popup.close();
+        }
+        resolve(result);
+      };
+
+      activePopupCleanupRef.current = () => finish("cancelled");
+
+      // Local browser check every 300ms (no backend API calls inside this loop)
+      const pollId = window.setInterval(() => {
+        if (popup.closed) {
+          finish("closed");
+          return;
+        }
+        try {
+          const currentUrl = popup.location.href;
+          if (
+            currentUrl &&
+            ((consentDoneUrl && currentUrl.startsWith(consentDoneUrl)) ||
+              currentUrl.includes("/consent/done"))
+          ) {
+            finish("completed");
+          }
+        } catch {
+          // Expected while on cross-origin Entra / Azure consent pages before redirect
+        }
+      }, 300);
+
+      // 5-minute safety timeout so abandoned windows don't hang forever
+      const timeoutId = window.setTimeout(() => {
+        finish("timeout");
+      }, POPUP_TIMEOUT_MS);
+    });
   };
 
-  // Step 2 handler: Verifies/confirms consent with backend
+  // Step 1 handler: Launches popup with single-flight guard and handles outcome
+  const handleStep1Click = async (index) => {
+    const link = links[index];
+    const toolKey = TOOLS[index].key;
+
+    // Guard against duplicate popup windows for the same tool
+    if (!link || inFlightToolRef.current === toolKey) return;
+
+    inFlightToolRef.current = toolKey;
+    setVerifyFailed(false);
+    setToolStatus(index, "popup");
+
+    const consentDoneUrl = PROJECT_ENDPOINT
+      ? `${PROJECT_ENDPOINT}/consent/done`
+      : "";
+
+    try {
+      const outcome = await openConsentPopup(link, consentDoneUrl);
+
+      if (outcome === "completed") {
+        // Popup reached /consent/done and auto-closed -> verify with backend and continue
+        await runChecks(index, true);
+      } else if (outcome === "closed") {
+        // User closed the popup manually: verify once in case they finished consenting
+        // before closing; if not consented, runChecks automatically resets to Step 1
+        await runChecks(index, true);
+      } else {
+        // "cancelled" (popup blocked) or "timeout" -> do not auto-retry; show Provide Consent again
+        setVerifyFailed(true);
+        setToolStatus(index, "needs");
+      }
+    } finally {
+      inFlightToolRef.current = null;
+    }
+  };
+
+  // Step 2 handler: Manual fallback verification if user returns without closing the popup
   const handleStep2Click = (index) => {
+    if (activePopupCleanupRef.current) {
+      activePopupCleanupRef.current();
+    }
     runChecks(index, true);
   };
 
@@ -311,7 +422,6 @@ const ConsentPage = ({ onComplete }) => {
               const step2Live = s === "popup";
               const step2Verifying = s === "verify";
 
-              // Show expanded Step 1 & Step 2 ONLY for the active tool currently undergoing consent/verification/error
               if (isActive) {
                 return (
                   <div
@@ -376,7 +486,7 @@ const ConsentPage = ({ onComplete }) => {
                       </div>
                     )}
 
-                    {/* Step 1 & Step 2 shown only when consent is needed/in-progress for this tool */}
+                    {/* Step 1 & Step 2 */}
                     {(s === "needs" || s === "popup" || s === "verify") && (
                       <>
                         {/* STEP 1 · AUTHORIZE */}
@@ -424,7 +534,7 @@ const ConsentPage = ({ onComplete }) => {
                             <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
                               {t("consent.step1.desc", {
                                 defaultValue:
-                                  "Opens a new tab. Confirm there, then come back to this page.",
+                                  "Opens a popup window. Confirm there, then close it to continue.",
                               })}
                             </div>
 
@@ -490,21 +600,6 @@ const ConsentPage = ({ onComplete }) => {
                                 {t("consent.actions.needs_notice")}
                               </p>
                             )}
-
-                            {/* <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
-                              {step1Done ? (
-                                <Trans
-                                  i18nKey="consent.actions.consent_instructions"
-                                  values={{ toolName: toolTitle }}
-                                  components={{ bold: <strong /> }}
-                                />
-                              ) : (
-                                t("consent.step2.locked_hint", {
-                                  defaultValue:
-                                    "Available after Step 1 is completed.",
-                                })
-                              )}
-                            </div> */}
 
                             {step2Live && (
                               <button
