@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { FaUser } from "react-icons/fa";
 import { FiLogOut } from "react-icons/fi";
-import { useTranslation, Trans } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import TexasLogo from "../assets/texas-logo.png";
 import Designer from "../assets/designer3.png";
 import { Dropdown } from "./dropDown.jsx";
@@ -30,6 +30,9 @@ const TOOLS = [
 const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$|\/+$/, "");
 // const CONSENT_API = `${apiBase || ''}/api/consent/verify`
 const CONSENT_API = "http://127.0.0.1:8000/get_consent";
+
+const POLL_INTERVAL_MS = 7000;
+const MAX_POLL_RETRIES = 3;
 
 const ICON = {
   pending: "-",
@@ -81,12 +84,31 @@ const ConsentPage = ({ onComplete }) => {
   const [links, setLinks] = useState(TOOLS.map(() => ""));
   const [cur, setCur] = useState(0);
   const [verifyFailed, setVerifyFailed] = useState(false);
+  const [isAutoPolling, setIsAutoPolling] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
   const hasRun = useRef(false);
+  const pollTimerRef = useRef(null);
+  const isMountedRef = useRef(true);
 
   const { userInfo, userEmail, handleLogout } = useUser();
 
   const totalServices = TOOLS.length;
+
+  const clearPollTimer = () => {
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearPollTimer();
+    };
+  }, []);
 
   const setToolStatus = (i, value) =>
     setStatus((prev) => prev.map((s, idx) => (idx === i ? value : s)));
@@ -112,6 +134,8 @@ const ConsentPage = ({ onComplete }) => {
   };
 
   const runChecks = async (start = 0, afterConsent = false) => {
+    clearPollTimer();
+    setIsAutoPolling(false);
     setVerifyFailed(false);
     setStatus((prev) =>
       prev.map((s, idx) =>
@@ -141,6 +165,7 @@ const ConsentPage = ({ onComplete }) => {
           if (isVerify) {
             setVerifyFailed(true);
           }
+          // Returns to "needs" so Step 1's "Provide Consent" button reappears
           setToolStatus(i, "needs");
           return;
         }
@@ -158,16 +183,73 @@ const ConsentPage = ({ onComplete }) => {
     }
   };
 
-  // Step 1 handler: Opens external tab to authorize access
+  // Polls every 7 seconds up to 3 times before revealing the Verify Consent button
+  const pollConsentVerification = (index, attempt = 1) => {
+    clearPollTimer();
+    setIsAutoPolling(true);
+    setToolStatus(index, "verify");
+
+    pollTimerRef.current = setTimeout(async () => {
+      if (!isMountedRef.current) return;
+
+      try {
+        const data = await verifyTool(
+          TOOLS[index].toolId,
+          TOOLS[index].toolName
+        );
+        console.log(`Consent poll attempt ${attempt}/${MAX_POLL_RETRIES}:`, data);
+
+        if (!isMountedRef.current) return;
+
+        if (!data.consent_required) {
+          setIsAutoPolling(false);
+          setVerifyFailed(false);
+          setToolStatus(index, "ok");
+
+          if (index + 1 < TOOLS.length) {
+            runChecks(index + 1, false);
+          } else if (typeof onComplete === "function") {
+            onComplete();
+          }
+          return;
+        }
+
+        if (data.consent_link) {
+          setToolLink(index, data.consent_link);
+        }
+
+        if (attempt < MAX_POLL_RETRIES) {
+          pollConsentVerification(index, attempt + 1);
+        } else {
+          // Exhausted all 3 retries — stop polling and reveal Verify Consent button
+          setIsAutoPolling(false);
+          setVerifyFailed(true);
+          setToolStatus(index, "popup");
+        }
+      } catch (error) {
+        console.error("Consent poll failed:", error);
+        if (!isMountedRef.current) return;
+
+        if (attempt < MAX_POLL_RETRIES) {
+          pollConsentVerification(index, attempt + 1);
+        } else {
+          setIsAutoPolling(false);
+          setToolStatus(index, "error");
+        }
+      }
+    }, POLL_INTERVAL_MS);
+  };
+
+  // Step 1 handler: Opens external tab and starts 7s x 3 auto-verification in Step 2
   const handleStep1Click = (index) => {
     const link = links[index];
     if (!link) return;
     window.open(link, "_blank", "noopener,noreferrer");
     setVerifyFailed(false);
-    setToolStatus(index, "popup");
+    pollConsentVerification(index, 1);
   };
 
-  // Step 2 handler: Verifies/confirms consent with backend
+  // Step 2 handler: Manual fallback verification; if it fails, returns to Step 1 ("Provide Consent")
   const handleStep2Click = (index) => {
     runChecks(index, true);
   };
@@ -308,8 +390,8 @@ const ConsentPage = ({ onComplete }) => {
               const step1Done = s === "popup" || s === "verify" || s === "ok";
               const step2Done = s === "ok";
               const step1Live = s === "needs";
-              const step2Live = s === "popup";
-              const step2Verifying = s === "verify";
+              const step2Live = s === "popup" && !isAutoPolling;
+              const step2Verifying = s === "verify" || isAutoPolling;
 
               // Show expanded Step 1 & Step 2 ONLY for the active tool currently undergoing consent/verification/error
               if (isActive) {
@@ -491,31 +573,6 @@ const ConsentPage = ({ onComplete }) => {
                               </p>
                             )}
 
-                            {/* <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
-                              {step1Done ? (
-                                <Trans
-                                  i18nKey="consent.actions.consent_instructions"
-                                  values={{ toolName: toolTitle }}
-                                  components={{ bold: <strong /> }}
-                                />
-                              ) : (
-                                t("consent.step2.locked_hint", {
-                                  defaultValue:
-                                    "Available after Step 1 is completed.",
-                                })
-                              )}
-                            </div> */}
-
-                            {step2Live && (
-                              <button
-                                type="button"
-                                onClick={() => handleStep2Click(i)}
-                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
-                              >
-                                {t("consent.actions.verify_consent_btn")}
-                              </button>
-                            )}
-
                             {step2Verifying && (
                               <div className="flex items-center mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
                                 <Spinner />
@@ -525,6 +582,16 @@ const ConsentPage = ({ onComplete }) => {
                                   })}
                                 </span>
                               </div>
+                            )}
+
+                            {step2Live && (
+                              <button
+                                type="button"
+                                onClick={() => handleStep2Click(i)}
+                                className="self-start mt-1.5 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
+                              >
+                                {t("consent.actions.verify_consent_btn")}
+                              </button>
                             )}
                           </div>
                         </div>
