@@ -96,11 +96,11 @@
     "step1": {
       "badge": "PASO 1 · AUTORIZAR",
       "title": "Inicia sesión y permite el acceso",
-      "desc": "Se abre una pestaña nueva. Confirma allí y luego vuelve a esta página."
+      "desc": "Haz clic a continuación y concede el acceso; después, regresa aquí para continuar con el siguiente paso."
     },
     "step2": {
       "badge": "PASO 2 · VERIFICAR",
-      "title": "Otorga tu consentimiento a Roadie Ranger",
+      "title": "Haz clic a continuación para verificar el consentimiento",
       "locked_hint": "Disponible después de completar el Paso 1."
     },
     "progress": "Servicio {{current}} de {{total}}",
@@ -135,5 +135,19 @@
       "retry_btn": "Intentar de nuevo",
       "ok_message": "Ya se ha otorgado el consentimiento para {{toolName}}."
     }
+  },
+  "tickets": {
+    "update_title": "Actualizar ticket",
+    "ticket_number": "Número de ticket",
+    "comments": "Comentarios",
+    "comments_placeholder": "Ingrese el comentario que desea agregar al ticket",
+    "ticket_number_required": "Ingrese un número de ticket.",
+    "comments_required": "Ingrese comentarios.",
+    "update_failed": "No se pudo actualizar el ticket.",
+    "update_button": "Actualizar ticket",
+    "cancel": "Cancelar",
+    "submit": "Enviar",
+    "updating": "Actualizando...",
+    "close": "Cerrar ventana emergente"
   }
 }

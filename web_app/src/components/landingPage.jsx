@@ -29,6 +29,8 @@ import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
 import { useTranslation } from "react-i18next";
 import { useUser } from "../context/UserContext.jsx";
+import TicketLookupModal from "./TicketLookupModal.jsx";
+import UpdateTicketModal from "./UpdateTicketModal.jsx";
 
 function formatDuration(t) {
   if (!t && t !== 0) return "0:00";
@@ -620,6 +622,35 @@ function ChatExperience({
       ];
     });
   }, []);
+  const [showTicketModal, setShowTicketModal] = useState(false);
+  const [showUpdateTicketModal, setShowUpdateTicketModal] = useState(false);
+  const handleTicketSuccess = useCallback(
+    async (ticketNumber, agentResponse) => {
+      if (mode === null) {
+        setMode("text");
+        if (!sessionId) {
+          await onNewChat();
+        }
+      }
+      addMessage(`Get ticket by number: ${ticketNumber}`, "user");
+      addMessage(agentResponse, "ai");
+    },
+    [addMessage, mode, onNewChat, sessionId],
+  );
+
+  const handleUpdateTicketSuccess = useCallback(
+    async (ticketNumber, comments, agentResponse) => {
+      if (mode === null) {
+        setMode("text");
+        if (!sessionId) {
+          await onNewChat();
+        }
+      }
+      addMessage(`Update ticket ${ticketNumber}: ${comments}`, "user");
+      addMessage(agentResponse, "ai");
+    },
+    [addMessage, mode, onNewChat, sessionId],
+  );
 
   const removeMessageById = useCallback((messageId) => {
     setMessages((previous) =>
@@ -1676,6 +1707,26 @@ function ChatExperience({
                 //     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
                 // }
               >
+                {mode === "text" && (
+                  <div className="mb-2 ml-5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowTicketModal(true)}
+                      disabled={loading || isVoiceActive}
+                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                    >
+                      Get ticket by number
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowUpdateTicketModal(true)}
+                      disabled={loading || isVoiceActive}
+                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                    >
+                      {t("tickets.update_button")}
+                    </button>
+                  </div>
+                )}
                 <div className="flex items-end gap-2 sm:gap-3">
                   {mode === "text" && (
                     <div className="relative flex-1">
@@ -2000,6 +2051,24 @@ function ChatExperience({
 
         {mode === null && (
           <div className="w-full flex flex-col justify-center px-2 py-3 sm:px-4 sm:py-4 mt-4">
+            <div className="mb-2 ml-5 flex flex-wrap items-center gap-2">
+              {/* <button
+                type="button"
+                onClick={() => setShowTicketModal(true)}
+                disabled={loading || isVoiceActive}
+                className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+              >
+                Get ticket by number
+              </button> */}
+              {/* <button
+                type="button"
+                onClick={() => setShowUpdateTicketModal(true)}
+                disabled={loading || isVoiceActive}
+                className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+              >
+                {t("tickets.update_button")}
+              </button> */}
+            </div>
             <div className="relative w-full">
               <textarea
                 ref={textareaRef}
@@ -2011,7 +2080,7 @@ function ChatExperience({
                 onChange={(event) => {
                   const textarea = event.target;
                   textarea.style.height = "auto";
-                  textarea.style.height = `${Math.min(
+                  textarea.style.height = `${ Math.min(
                     textarea.scrollHeight,
                     150,
                   )}px`;
@@ -2124,6 +2193,18 @@ function ChatExperience({
             message={voiceNotice}
             singleAction
             cancelLabel={t("warnings.dismiss")}
+          />
+
+          <TicketLookupModal
+            isOpen={showTicketModal}
+            onClose={() => setShowTicketModal(false)}
+            onSuccess={handleTicketSuccess}
+          />
+
+          <UpdateTicketModal
+            isOpen={showUpdateTicketModal}
+            onClose={() => setShowUpdateTicketModal(false)}
+            onSuccess={handleUpdateTicketSuccess}
           />
 
       </section>

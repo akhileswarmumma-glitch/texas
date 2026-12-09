@@ -415,16 +415,16 @@ const ConsentPage = ({ onComplete }) => {
                               )}
                             </div>
 
-                            <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
+                            {/* <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
                               {t("consent.step1.title", {
                                 defaultValue: "Sign in and allow access",
                               })}
-                            </div>
+                            </div> */}
 
                             <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
                               {t("consent.step1.desc", {
                                 defaultValue:
-                                  "Opens a new tab. Confirm there, then come back to this page.",
+                                  "Click below and grant access then come back here to proceed to next step.",
                               })}
                             </div>
 
@@ -479,9 +479,15 @@ const ConsentPage = ({ onComplete }) => {
                               </span>
                             </div>
 
-                            <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
+                            {/* <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)]">
                               {t("consent.step2.title", {
                                 defaultValue: "Give Roadie Ranger your consent",
+                              })}
+                            </div> */}
+                            <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
+                              {t("consent.step2.title", {
+                                defaultValue:
+                                  "Click below to verify consent",
                               })}
                             </div>
 

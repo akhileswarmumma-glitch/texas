@@ -95,12 +95,12 @@
     "in_progress": "In progress",
     "step1": {
       "badge": "STEP 1 · AUTHORIZE",
-      "title": "Sign in and allow access",
-      "desc": "Opens a new tab. Confirm there, then come back to this page."
+      "title": "Click below and grant access then come back here to proceed to next step.",
+      "desc": "Click below and grant access then come back here to proceed to next step."
     },
     "step2": {
       "badge": "STEP 2 · VERIFY",
-      "title": "Give Roadie Ranger your consent",
+      "title": "Click below to verify consent",
       "locked_hint": "Available after Step 1 is completed."
     },
     "progress": "Service {{current}} of {{total}}",
@@ -135,5 +135,19 @@
       "retry_btn": "Try again",
       "ok_message": "Consent already provided for {{toolName}}."
     }
+  },
+  "tickets": {
+    "update_title": "Update Ticket",
+    "ticket_number": "Ticket Number",
+    "comments": "Comments",
+    "comments_placeholder": "Enter the comment to add to the ticket",
+    "ticket_number_required": "Please enter a ticket number.",
+    "comments_required": "Please enter comments.",
+    "update_failed": "Failed to update ticket.",
+    "update_button": "Update ticket",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "updating": "Updating...",
+    "close": "Close popup"
   }
 }
