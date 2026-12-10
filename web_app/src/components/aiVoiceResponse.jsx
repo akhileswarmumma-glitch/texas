@@ -640,6 +640,7 @@ const useVoiceAgent = (
                       interaction_id: null,
                     }),
                 cache_hit: cacheHitRef.current,
+                re_submit: false,
               })
             );
 

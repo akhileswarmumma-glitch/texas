@@ -295,6 +295,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
           previous_response_id: previousResponseIdRef.current || '',
           interaction_id: interactionIdRef.current,
           cache_hit: outgoingCacheHit,
+          re_submit: false,
         }),
       });
       if (response.status === 401) {
