@@ -10,8 +10,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
  *   data: {"type": "error", "error": "..."}
  */
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
-const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1'; // same-origin BFF route; adjust if BFF is on a different host
-
+// const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1'; // same-origin BFF route; adjust if BFF is on a different host
+const CHAT_ENDPOINT = "http://127.0.0.1:8000/chatV1"
 const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId = "", selectedLanguage = "en") => {
   const [messages, setMessages] = useState([]);
   const [currentDelta, setCurrentDelta] = useState('');
@@ -28,6 +28,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
   const cacheHitRef = useRef('miss');
   const responseLanguageRef = useRef(selectedLanguage || 'en');
   const abortControllerRef = useRef(null);
+  const isFirstMessageRef = useRef(true);
 
   useEffect(() => {
     callbackRef.current = onAgentMessage;
@@ -50,6 +51,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     setSessionId(initialSessionId);
     setStatus('connected');
     setTextActive(true);
+    isFirstMessageRef.current = true;
   }, [initialSessionId]);
 
   // Establishes a "session" in the HTTP sense: just mints a conversation_id
@@ -149,9 +151,12 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
 
       case 'consent': {
         setProgressLabel('');
-        // New frame type your WS code never had to handle.
         currentDeltaRef.current = '';
         setCurrentDelta('');
+        const missingTools = Array.isArray(frame.missing_tools)
+          ? frame.missing_tools
+          : [];
+
         if (typeof callbackRef.current === 'function') {
           callbackRef.current(
             frame.agent_response || 'Please provide the consent to access the tools',
@@ -160,12 +165,12 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
               streaming: false,
               link: frame.link || '',
               consentRequired: true,
+              missingTools,
               cache_hit: cacheHitRef.current,
               response_language: responseLanguageRef.current,
             }
           );
         }
-        previousResponseIdRef.current = frame.response_id || previousResponseIdRef.current;
         setLoading?.(false);
         setStatus('connected');
         break;
@@ -245,10 +250,11 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     }
   };
 
-  const sendMessage = async (text, requestedConversationId = null) => {
+  const sendMessage = async (text, requestedConversationId = null, options = {}) => {
     if (!text.trim()) {
       return;
     }
+    const { reSubmit = false } = options; 
 
     const requestedId = typeof requestedConversationId === 'string'
       ? requestedConversationId.trim()
@@ -260,6 +266,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
       interactionIdRef.current = null;
       cacheHitRef.current = 'miss';
       responseLanguageRef.current = selectedLanguage || 'en';
+      isFirstMessageRef.current = true;
     }
 
     currentDeltaRef.current = '';
@@ -271,7 +278,9 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
       await connect();
     }
 
-    setMessages((prev) => [...prev, { id: Date.now(), role: 'user', text }]);
+    if (!reSubmit) {
+      setMessages((prev) => [...prev, { id: Date.now(), role: 'user', text }]);
+    }
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -279,6 +288,8 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     const outgoingInteractionId = interactionIdRef.current;
     const outgoingCacheHit = cacheHitRef.current;
     cacheHitRef.current = 'miss';
+    const shouldCheckConsent = isFirstMessageRef.current && !reSubmit;
+    isFirstMessageRef.current = false;
     try {
       console.log("interaction_id and cache_hit:", interactionIdRef.current, cacheHitRef.current);
       const response = await fetch(CHAT_ENDPOINT, {
@@ -295,7 +306,8 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
           previous_response_id: previousResponseIdRef.current || '',
           interaction_id: interactionIdRef.current,
           cache_hit: outgoingCacheHit,
-          re_submit: false,
+          re_submit: Boolean(reSubmit),
+          check_consent: shouldCheckConsent,
         }),
       });
       if (response.status === 401) {

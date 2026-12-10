@@ -25,6 +25,7 @@ import { Dropdown } from "./dropDown.jsx";
 import useTextAgent from "./aiTextResponse.jsx";
 import useVoiceAgent from "./aiVoiceResponse.jsx";
 import WarningPopUp from "./warningPopUp.jsx";
+import ChatConsentFlow from "./chatConsentFlow.jsx";
 import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
 import { useTranslation } from "react-i18next";
@@ -221,7 +222,7 @@ const markdownRendor = {
   },
 };
 
-const MessageBubble = memo(function MessageBubble({ item, mode, onAction, disabled = false, isLastAgentMessage = false }) {
+const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConsentComplete, disabled = false, isLastAgentMessage = false }) {
   const { t, i18n } = useTranslation()
   const responseLanguage = item.response_language === "es" ? "es" : "en";
   // const actionT = i18n.getFixedT(responseLanguage);
@@ -232,7 +233,8 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, disabl
   const contentRef = useRef(null);
 
   const resources = item.resources || [];
-  const needsConsent = Boolean(item.link) || Boolean(item.consentRequired);
+  const hasMissingTools = Array.isArray(item.missingTools) && item.missingTools.length > 0;
+  const needsConsent = hasMissingTools && (Boolean(item.link) || Boolean(item.consentRequired));
   const isAgent = item.sender !== "user";
 
   const isCacheHit =
@@ -392,26 +394,13 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, disabl
         )}
 
         {needsConsent && showConsent && (
-          <div className="flex gap-2 mt-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (item.link)
-                  window.open(item.link, "_blank", "noopener,noreferrer");
-                setShowConsent(false);
-              }}
-              className="rounded-md bg-yellow-400 text-black px-3 py-1 text-sm font-bold"
-            >
-              {t("chat.grant_consent")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowConsent(false)}
-              className="rounded-md border px-3 py-1 text-sm"
-            >
-              {t("chat.cancel")}
-            </button>
-          </div>
+          <ChatConsentFlow
+            missingTools={item.missingTools || []}
+            initialLink={item.link || ""}
+            onComplete={() => {
+              onConsentComplete?.();
+            }}
+          />
         )}
         {isAgent && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) && (
           <div className={`flex flex-wrap gap-2 mt-3 pt-2 border-t border-black/10 ${mode === "voice" ? "italic cursor-not-allowed" : ""}`}>
@@ -557,9 +546,17 @@ function ChatExperience({
   const profileRef = useRef(null);
   const wasVoiceActive = useRef(false);
   const skipVoiceCloseRefresh = useRef(false);
+  const pendingQueryRef = useRef("");
+  const [consentPending, setConsentPending] = useState(false);
 
   const addMessage = useCallback((message, sender = "ai", meta = {}) => {
     const streaming = Boolean(meta.streaming);
+    if (sender === "ai" && !streaming) {
+      const hasMissingTools =
+        Array.isArray(meta.missingTools) && meta.missingTools.length > 0;
+      setConsentPending(Boolean(meta.consentRequired) && hasMissingTools);
+    }
+
     setMessages((previous) => {
       if (sender === "ai" && streaming) {
         const index = [...previous]
@@ -600,6 +597,7 @@ function ChatExperience({
                   link: meta.link || item.link,
                   resources: meta.resources || item.resources,
                   consentRequired: meta.consentRequired,
+                  missingTools: meta.missingTools || item.missingTools,
                   cache_hit: meta.cache_hit || meta.cacheHit || item.cache_hit || item.cacheHit,
                   response_language: meta.response_language || item.response_language,
                 }
@@ -642,6 +640,16 @@ function ChatExperience({
     sessionId,
     selectedLanguage,
   );
+  const handleConsentCompleted = useCallback(() => {
+    setConsentPending(false);
+    const queryToRetry = pendingQueryRef.current?.trim();
+    if (!queryToRetry || loading) return;
+    pendingQueryRef.current = "";
+
+    // Show the user query again in the chat window before sending to the agent
+    addMessage(queryToRetry, "user");
+    void sendTextMessage(queryToRetry, sessionId, { reSubmit: true });
+  }, [addMessage, loading, sendTextMessage, sessionId]);
 
   const audioRef = useRef(null);
   const suppressPauseNotifyRef = useRef(false);
@@ -888,6 +896,7 @@ function ChatExperience({
   const submit = useCallback(() => {
     const text = draft.trim();
     if (!text || loading || isVoiceActive) return;
+    pendingQueryRef.current = text;
     addMessage(text, "user");
     setDraft("");
     void sendTextMessage(text);
@@ -898,13 +907,15 @@ function ChatExperience({
     if (!text || loading || isVoiceActive) return;
 
     const nextText = text;
+    pendingQueryRef.current = nextText;
     setDraft("");
     setMode("text");
     setLoading(true);
     addMessage(nextText, "user");
 
     try {
-      const conversationId = sessionId || await onNewChat();
+      // const conversationId = sessionId || await onNewChat();
+      const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -933,13 +944,15 @@ function ChatExperience({
       const inquiry = text.trim();
       if (!inquiry) return;
 
+      pendingQueryRef.current = inquiry;
       setMode("text");
       setDraft("");
       setLoading(true);
       addMessage(inquiry, "user");
 
       try {
-        const conversationId = sessionId || await onNewChat();
+        // const conversationId = sessionId || await onNewChat();
+        const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }
@@ -1602,7 +1615,7 @@ function ChatExperience({
         className={
           !conversationStarted && mode === null
             ? "mx-auto w-full max-w-[950px] px-3 py-6 flex-1 flex flex-col min-h-0 sm:px-4 sm:py-8 md:py-10 lg:py-5"
-            : "mx-auto w-full px-3 py-6 flex-1 flex flex-col min-h-0 sm:px-4 sm:py-8 md:py-10 lg:py-5"
+            : "mx-auto w-full px-3 pt-6 pb-0 flex-1 flex flex-col min-h-0 sm:px-4 sm:pt-8 md:pt-10 lg:pt-5"
         }
       >
         {!conversationStarted && !modeSelected && (
@@ -1653,6 +1666,7 @@ function ChatExperience({
                       item={item}
                       mode={mode}
                       onAction={populateQuery}
+                      onConsentComplete={handleConsentCompleted}
                       disabled={loading || isVoiceActive}
                       isLastAgentMessage={index === lastAgentMessageIndex}
                     />
@@ -1667,8 +1681,8 @@ function ChatExperience({
               <section
                 className={
                   !showQuickInquiries
-                    ? "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
-                    : "sticky bottom-[34px] z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+                    ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-1.5"
+                    : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-1.5"
                 }
                 // className={
                 //   !showQuickInquiries
@@ -1952,11 +1966,18 @@ function ChatExperience({
                     </div>
                   )}
                 </div>
+                {/* <p
+                  className="mt-1.5 px-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:text-[11px]"
+                  role="note"
+                >
+                  <span className="font-semibold">{t("landing.disclaimer_label")}: </span>
+                  <span className="italic">{t("landing.recording_disclaimer")}</span>
+                </p> */}
               </section>
             </div>
 
             {showQuickInquiries && (
-              <aside className="hidden shrink-0 lg:block lg:w-[320px] lg:sticky lg:top-[108px] lg:self-start lg:h-[calc(100vh-108px)] xl:w-[360px]">
+              <aside className="hidden shrink-0 lg:block lg:w-[320px] lg:sticky lg:top-[108px] pb-3 lg:self-start lg:h-[calc(100vh-108px)] xl:w-[360px]">
                 <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-emerald-800 bg-[#f8f2e8] shadow-sm">
                   <div className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
                     <span className="text-base" aria-hidden="true">⚡</span>
@@ -2128,17 +2149,15 @@ function ChatExperience({
 
       </section>
 
-      <footer
-        className={
-          mode === null
-            ? "fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] bg-[#faf5ea] max-w-[950px] -translate-x-1/2 px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
-            : "fixed bottom-0 left-3 right-3 z-30 px-3 py-1 bg-[#faf5ea] text-center text-[10px] leading-4 text-[var(--text-muted)] sm:left-4 sm:right-4 sm:px-1 sm:text-[11px] lg:left-4 lg:right-[352px] lg:px-0 xl:right-[392px]"
-        }
-        role="note"
-      >
-        <span className="font-semibold">{t("landing.disclaimer_label")}: </span>
-        <span className="italic">{t("landing.recording_disclaimer")}</span>
-      </footer>
+      {mode === null && (
+        <footer
+          className="fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 bg-[#faf5ea] px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
+          role="note"
+        >
+          <span className="font-semibold">{t("landing.disclaimer_label")}: </span>
+          <span className="italic">{t("landing.recording_disclaimer")}</span>
+        </footer>
+      )}
     </main>
   );
 }

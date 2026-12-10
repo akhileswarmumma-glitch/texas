@@ -96,11 +96,11 @@
     "step1": {
       "badge": "STEP 1 · AUTHORIZE",
       "title": "Sign in and allow access",
-      "desc": "Opens a new tab. Confirm there, then come back to this page."
+      "desc": "Opens a secure popup to sign in and allow access."
     },
     "step2": {
       "badge": "STEP 2 · VERIFY",
-      "title": "Give Roadie Ranger your consent",
+      "title": "Automatically verifies consent when the popup closes, or click verify consent manually.",
       "locked_hint": "Available after Step 1 is completed."
     },
     "progress": "Service {{current}} of {{total}}",

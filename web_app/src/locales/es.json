@@ -96,11 +96,11 @@
     "step1": {
       "badge": "PASO 1 · AUTORIZAR",
       "title": "Inicia sesión y permite el acceso",
-      "desc": "Se abre una pestaña nueva. Confirma allí y luego vuelve a esta página."
+      "desc": "Abre una ventana emergente segura para iniciar sesión y conceder acceso"
     },
     "step2": {
       "badge": "PASO 2 · VERIFICAR",
-      "title": "Otorga tu consentimiento a Roadie Ranger",
+      "title": "Verifica automáticamente el consentimiento al cerrar la ventana emergente, o bien haz clic para verificar el consentimiento de forma manual.",
       "locked_hint": "Disponible después de completar el Paso 1."
     },
     "progress": "Servicio {{current}} de {{total}}",

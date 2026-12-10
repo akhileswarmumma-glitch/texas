@@ -9,7 +9,7 @@ import { UserProvider } from "./context/UserContext.jsx";
 function App() {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setAuthenticated] = useState(true);
-  const [needsConsent, setNeedsConsent] = useState(true);
+  const [needsConsent, setNeedsConsent] = useState(false);
 
   // useEffect(() => {
   //   checkAuth();
