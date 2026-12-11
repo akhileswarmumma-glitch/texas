@@ -122,6 +122,7 @@
       "needs": "Consentimiento requerido",
       "popup": "Ventana de consentimiento abierta",
       "verify": "Confirmando consentimiento...",
+      "verifying": "Verificando...",
       "ok": "Consentimiento otorgado",
       "error": "Error en la verificación"
     },

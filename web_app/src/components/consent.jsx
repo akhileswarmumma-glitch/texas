@@ -483,18 +483,21 @@ const ConsentPage = ({ onComplete }) => {
                             </span>
 
                             <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)] inline-flex items-center">
-                              {isChecking ? (
-                                <>
-                                  <Spinner />
-                                  {t("consent.status.checking", {
+                              {isChecking
+                                ? t("consent.status.checking", {
                                     defaultValue: "Checking Consent...",
+                                  })
+                                : isPopupOpen
+                                ? t("consent.in_progress", {
+                                    defaultValue: "In Progress",
+                                  })
+                                : isVerifying
+                                ? t("consent.status.verifying", {
+                                    defaultValue: "Verifying...",
+                                  })
+                                : t("consent.step_not_completed", {
+                                    defaultValue: "Not completed",
                                   })}
-                                </>
-                              ) : (
-                                t("consent.step_not_completed", {
-                                  defaultValue: "Not completed",
-                                })
-                              )}
                             </span>
                           </div>
 

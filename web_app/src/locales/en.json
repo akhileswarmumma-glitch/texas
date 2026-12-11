@@ -122,6 +122,7 @@
       "needs": "Consent required",
       "popup": "Consent Window Open",
       "verify": "Verifying consent...",
+      "verifying": "Verifying...",
       "ok": "Consent present",
       "error": "Check failed"
     },
