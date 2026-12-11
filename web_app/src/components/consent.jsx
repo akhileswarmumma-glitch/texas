@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { FaUser } from "react-icons/fa";
-import { FiLogOut, FiLock } from "react-icons/fi";
+import { FiLogOut } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import TexasLogo from "../assets/texas-logo.png";
 import Designer from "../assets/designer3.png";
@@ -39,16 +39,6 @@ const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
 
 const POPUP_TIMEOUT_MS = 1 * 60 * 1000;
 
-const ICON = {
-  pending: "-",
-  checking: "..",
-  needs: "!",
-  popup: "..",
-  verify: "..",
-  ok: "✓",
-  error: "!",
-};
-
 /* ------------------------------------------------------------------ */
 /* STYLE HELPERS                                                       */
 /* ------------------------------------------------------------------ */
@@ -60,17 +50,13 @@ const iconStyle = (s) => {
     return "border-[var(--success-default)] bg-[var(--success-default)] text-[var(--white-100)]";
   if (s === "needs" || s === "error")
     return "border-[var(--warning-default)] bg-[var(--neutral-200)] text-[var(--warning-default)]";
-  if (s === "popup")
-    return "border-[var(--maroon-primary)] bg-[var(--neutral-200)] text-[var(--maroon-primary)]";
-  if (s === "pending")
-    return "border-[var(--neutral-300)] bg-[var(--neutral-200)] text-[var(--text-muted)]";
-  return "border-[var(--primary-lighter)] bg-[var(--neutral-200)] text-[var(--primary-lighter)]";
+  return "border-[var(--neutral-300)] bg-[var(--neutral-200)] text-[var(--text-muted)]";
 };
 
 const Spinner = () => (
   <span
     aria-hidden="true"
-    className="inline-block h-[14px] w-[14px] mr-2 align-[-2px] rounded-full border-2 border-[var(--primary-lighter)] border-r-transparent animate-spin"
+    className="inline-block h-[14px] w-[14px] mr-2 align-[-2px] rounded-full border-2 border-[var(--text-muted)] border-r-transparent animate-spin"
   />
 );
 
@@ -428,7 +414,7 @@ const ConsentPage = ({ onComplete }) => {
                 return (
                   <div
                     key={tItem.key}
-                    className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border-2 border-[var(--primary-lighter)]"
+                    className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border border-[var(--neutral-300)]"
                   >
                     {/* Error State */}
                     {s === "error" && (
@@ -483,11 +469,7 @@ const ConsentPage = ({ onComplete }) => {
                             </span>
 
                             <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)] inline-flex items-center">
-                              {isChecking
-                                ? t("consent.status.checking", {
-                                    defaultValue: "Checking Consent...",
-                                  })
-                                : isPopupOpen
+                              {isPopupOpen
                                 ? t("consent.in_progress", {
                                     defaultValue: "In Progress",
                                   })
@@ -509,6 +491,18 @@ const ConsentPage = ({ onComplete }) => {
                                 })
                               : toolDesc}
                           </div>
+
+                          {/* Loader shown below description while checking consent */}
+                          {isChecking && (
+                            <div className="flex items-center mt-1 text-[length:var(--body-xs-size)] font-medium text-[var(--text-muted)]">
+                              <Spinner />
+                              <span>
+                                {t("consent.status.checking", {
+                                  defaultValue: "Checking Consent...",
+                                })}
+                              </span>
+                            </div>
+                          )}
 
                           {verifyFailed && (
                             <p className="text-[length:var(--body-xs-size)] text-[var(--danger-default)] font-semibold">
@@ -585,7 +579,6 @@ const ConsentPage = ({ onComplete }) => {
                     </div>
                   </div>
                   <div className="ml-auto max-w-[170px] text-right text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
-                    {(s === "checking" || s === "verify") && <Spinner />}
                     {s === "ok" ? (
                       <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-default)]/15 text-[var(--success-default)] text-[length:var(--body-xs-size)] font-bold">
                         ✓{" "}
