@@ -57,14 +57,14 @@ const iconBase =
 
 const iconStyle = (s) => {
   if (s === "ok")
-    return "border-[var(--success-default)] bg-[var(--success-default)] text-[var(--success-contrast)]";
+    return "border-[var(--success-default)] bg-[var(--success-default)] text-[var(--white-100)]";
   if (s === "needs" || s === "error")
-    return "border-[var(--warning-default)] text-[var(--warning-default)]";
+    return "border-[var(--warning-default)] bg-[var(--neutral-200)] text-[var(--warning-default)]";
   if (s === "popup")
-    return "border-[var(--maroon-primary)] text-[var(--maroon-primary)]";
+    return "border-[var(--maroon-primary)] bg-[var(--neutral-200)] text-[var(--maroon-primary)]";
   if (s === "pending")
-    return "border-[var(--neutral-400)] text-[var(--text-muted)]";
-  return "border-[var(--primary-lighter)] text-[var(--primary-lighter)]";
+    return "border-[var(--neutral-300)] bg-[var(--neutral-200)] text-[var(--text-muted)]";
+  return "border-[var(--primary-lighter)] bg-[var(--neutral-200)] text-[var(--primary-lighter)]";
 };
 
 const Spinner = () => (
@@ -459,14 +459,18 @@ const ConsentPage = ({ onComplete }) => {
                       <div className="px-4 py-3.5 flex gap-3.5">
                         <div
                           aria-hidden="true"
-                          className="w-[28px] h-[28px] rounded-full flex items-center justify-center shrink-0 text-[var(--white-100)] bg-[var(--success-tint)]"
+                          className={`w-[26px] h-[26px] rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold transition-colors ${
+                            s === "ok"
+                              ? "bg-[var(--success-default)] text-[var(--white-100)]"
+                              : "bg-[var(--neutral-200)] text-[var(--text-muted)] border border-[var(--neutral-300)]"
+                          }`}
                         >
-                          <FiLock size={13} />
+                          {i + 1}
                         </div>
 
                         <div className="flex-1 flex flex-col gap-1.5 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--maroon-primary)] uppercase">
+                            <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--black-900)] uppercase">
                               {isVerifying
                                 ? t("consent.step.verifying_badge", {
                                     defaultValue: "VERIFYING ACCESS",
@@ -566,11 +570,8 @@ const ConsentPage = ({ onComplete }) => {
                   key={tItem.key}
                   className="flex items-center gap-3 rounded-[10px] bg-[var(--white-100)] px-3 py-[10px] border border-[var(--neutral-300)]"
                 >
-                  <div
-                    className={`${iconBase} ${iconStyle(s)}`}
-                    aria-hidden="true"
-                  >
-                    {ICON[s]}
+                  <div className={`${iconBase} ${iconStyle(s)}`} aria-hidden="true">
+                    {i + 1}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)] leading-tight">
