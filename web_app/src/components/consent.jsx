@@ -28,9 +28,7 @@ const TOOLS = [
 ];
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
-const CONSENT_API = API_BASE
-  ? `${API_BASE}/get_consent`
-  : "http://127.0.0.1:8000/get_consent";
+const CONSENT_API = `${API_BASE || ''}/api/consent/verify`
 
 const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   /\/+$/,
@@ -56,7 +54,7 @@ const iconStyle = (s) => {
 const Spinner = () => (
   <span
     aria-hidden="true"
-    className="inline-block h-[14px] w-[14px] mr-2 align-[-2px] rounded-full border-2 border-[var(--text-muted)] border-r-transparent animate-spin"
+    className="inline-block h-[14px] w-[14px] mr-2 align-[-2px] rounded-full border-2 border-[var(--primary-lighter)] border-r-transparent animate-spin"
   />
 );
 
@@ -414,7 +412,7 @@ const ConsentPage = ({ onComplete }) => {
                 return (
                   <div
                     key={tItem.key}
-                    className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border border-[var(--neutral-300)]"
+                    className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border border-[var(--primary-lighter)]"
                   >
                     {/* Error State */}
                     {s === "error" && (
