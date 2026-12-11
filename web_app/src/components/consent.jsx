@@ -373,6 +373,12 @@ const ConsentPage = ({ onComplete }) => {
             <h3 className="text-[var(--primary-lighter)]">
               {t("consent.card_title")}
             </h3>
+            <p className="mt-1 text-[length:var(--body-s-size)] text-[var(--text-body)] leading-snug">
+              {t("consent.card_subtitle", {
+                defaultValue:
+                  "Authorize Roadie Ranger to access these services on your behalf.",
+              })}
+            </p>
             <p className="mt-1 text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
               {t("consent.services_progress", {
                 defaultValue: "{{done}} of {{total}} services completed",
@@ -413,6 +419,7 @@ const ConsentPage = ({ onComplete }) => {
                 defaultValue: tItem.desc,
               });
 
+              const isChecking = s === "checking";
               const isNeedsConsent = s === "needs";
               const isPopupOpen = s === "popup";
               const isVerifying = s === "verify";
@@ -423,59 +430,9 @@ const ConsentPage = ({ onComplete }) => {
                     key={tItem.key}
                     className="rounded-[14px] overflow-hidden bg-[var(--white-100)] border-2 border-[var(--primary-lighter)]"
                   >
-                    {/* Active Tool Header */}
-                    <div className="px-4 py-3 bg-[var(--main-bg)] flex items-start justify-between gap-3">
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="text-[length:var(--body-xs-size)] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                          {t("consent.service_label", {
-                            defaultValue: "SERVICE {{current}} OF {{total}}",
-                            current: i + 1,
-                            total: totalServices,
-                          })}
-                        </span>
-                        <div className="text-[length:var(--body-s-size)] font-bold text-[var(--black-900)] leading-tight">
-                          {toolTitle}
-                        </div>
-                        <div className="text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
-                          {toolDesc}
-                        </div>
-                      </div>
-
-                      <span className="shrink-0 px-2.5 py-1 rounded-full text-[length:var(--body-xs-size)] font-bold flex items-center bg-[var(--primary-bg)]/25 text-[var(--black-900)]">
-                        {(s === "checking" || isVerifying) && <Spinner />}
-                        {s === "checking"
-                          ? t("consent.status.checking", {
-                              defaultValue: "Checking...",
-                            })
-                          : s === "error"
-                          ? t("consent.status.error", { defaultValue: "Error" })
-                          : isVerifying
-                          ? t("consent.status.verifying", {
-                              defaultValue: "Verifying...",
-                            })
-                          : t("consent.in_progress", {
-                              defaultValue: "In Progress",
-                            })}
-                      </span>
-                    </div>
-
-                    {/* Checking State */}
-                    {s === "checking" && (
-                      <div className="px-4 py-3 border-t border-[var(--neutral-300)] flex items-center text-[length:var(--body-xs-size)] text-[var(--text-muted)]">
-                        <Spinner />
-                        <span>
-                          {t("consent.actions.checking_message", {
-                            defaultValue:
-                              "Checking authorization for {{toolName}}...",
-                            toolName: toolTitle,
-                          })}
-                        </span>
-                      </div>
-                    )}
-
                     {/* Error State */}
                     {s === "error" && (
-                      <div className="px-4 py-3 border-t border-[var(--neutral-300)] flex items-center justify-between gap-3">
+                      <div className="px-4 py-3 flex items-center justify-between gap-3">
                         <span className="text-[length:var(--body-xs-size)] text-[var(--danger-default)] font-semibold">
                           {t("consent.actions.error_message", {
                             defaultValue: "Could not verify {{toolName}}.",
@@ -494,9 +451,12 @@ const ConsentPage = ({ onComplete }) => {
                       </div>
                     )}
 
-                    {/* Unified Single-Step Authorization: Proceed -> Verify -> Loader */}
-                    {(isNeedsConsent || isPopupOpen || isVerifying) && (
-                      <div className="px-4 py-3.5 flex gap-3.5 border-t border-[var(--neutral-300)]">
+                    {/* Unified Single-Step Authorization: Checking -> Proceed -> Verify -> Loader */}
+                    {(isChecking ||
+                      isNeedsConsent ||
+                      isPopupOpen ||
+                      isVerifying) && (
+                      <div className="px-4 py-3.5 flex gap-3.5">
                         <div
                           aria-hidden="true"
                           className="w-[28px] h-[28px] rounded-full flex items-center justify-center shrink-0 text-[var(--white-100)] bg-[var(--success-tint)]"
@@ -515,15 +475,22 @@ const ConsentPage = ({ onComplete }) => {
                                 ? t("consent.step.verify_badge", {
                                     defaultValue: "AWAITING CONFIRMATION",
                                   })
-                                : t("consent.step.auth_badge", {
-                                    defaultValue: "ACTION REQUIRED",
-                                  })}
+                                : toolTitle}
                             </span>
 
-                            <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)]">
-                              {t("consent.step_not_completed", {
-                                defaultValue: "Not completed",
-                              })}
+                            <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)] inline-flex items-center">
+                              {isChecking ? (
+                                <>
+                                  <Spinner />
+                                  {t("consent.status.checking", {
+                                    defaultValue: "Checking Consent...",
+                                  })}
+                                </>
+                              ) : (
+                                t("consent.step_not_completed", {
+                                  defaultValue: "Not completed",
+                                })
+                              )}
                             </span>
                           </div>
 
@@ -533,10 +500,7 @@ const ConsentPage = ({ onComplete }) => {
                                   defaultValue:
                                     "Automatically verifies consent once the popup closes, or click below to verify now.",
                                 })
-                              : t("consent.step1.desc", {
-                                  defaultValue:
-                                    "Opens a popup window. Confirm there, then close it to continue.",
-                                })}
+                              : toolDesc}
                           </div>
 
                           {verifyFailed && (
@@ -548,7 +512,7 @@ const ConsentPage = ({ onComplete }) => {
                             </p>
                           )}
 
-                          {/* 1. Initial state: Proceed to Consent */}
+                          {/* 1. Consent required: show Proceed to Consent button */}
                           {isNeedsConsent && (
                             <button
                               type="button"
@@ -632,6 +596,12 @@ const ConsentPage = ({ onComplete }) => {
                 </div>
               );
             })}
+            <div className="text-[length:var(--body-xs-size)] leading-snug text-[var(--text-muted)]">
+              {t("consent.consent_description", {
+                defaultValue:
+                  "The consent page opens in a separate window. After it closes, we'll automatically verify access.",
+              })}
+            </div>
           </div>
         </div>
       </div>

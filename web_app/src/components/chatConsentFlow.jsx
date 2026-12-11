@@ -131,7 +131,6 @@ const ChatConsentFlow = ({
 
   const runChecks = async (start = 0, afterConsent = false) => {
     if (tools.length === 0) {
-    //   setAllCompleted(true);
       if (!completedFiredRef.current && typeof onComplete === "function") {
         completedFiredRef.current = true;
         onComplete();
@@ -307,27 +306,31 @@ const ChatConsentFlow = ({
   }
 
   return (
-    <div className="mt-3 w-full max-w-[520px] rounded-[16px] border border-[var(--neutral-300)] bg-[var(--white-100)] p-4 shadow-sm">
+    <div className="mt-3 w-full max-w-[520px] rounded-[16px]">
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h4 className="text-sm font-extrabold text-[var(--primary-lighter)]">
-            {t("consent.card_title", {
-              defaultValue: "Tool Authorization Required",
-            })}
-          </h4>
-          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-            {t("consent.services_progress", {
-              defaultValue: "{{done}} of {{total}} services completed",
-              done: completedServicesCount,
-              total: totalServices,
-            })}
-          </p>
-        </div>
+      <div>
+        <h6 className="text-sm font-extrabold text-[var(--tertiary-contrast)]">
+          {t("consent.card_title", {
+            defaultValue: "Connect your services",
+          })}
+        </h6>
+        <p className="mt-1.5 text-xs text-[var(--text-body)] leading-snug">
+          {t("consent.card_subtitle", {
+            defaultValue:
+              "Authorize Roadie Ranger to access these services on your behalf.",
+          })}
+        </p>
+        {/* <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+          {t("consent.services_progress", {
+            defaultValue: "{{done}} of {{total}} services completed",
+            done: completedServicesCount,
+            total: totalServices,
+          })}
+        </p> */}
       </div>
 
       {/* Segmented Service Progress Bar */}
-      <div className="flex gap-[6px] my-3">
+      {/* <div className="flex gap-[6px] my-3">
         {tools.map((tItem, i) => {
           const s = status[i];
           const cls =
@@ -343,10 +346,10 @@ const ChatConsentFlow = ({
             />
           );
         })}
-      </div>
+      </div> */}
 
       {/* Tool Rows */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3 mt-3">
         {tools.map((tItem, i) => {
           const s = status[i];
           const isActive = i === cur && s !== "ok";
@@ -357,6 +360,7 @@ const ChatConsentFlow = ({
             defaultValue: tItem.desc,
           });
 
+          const isChecking = s === "checking";
           const isNeedsConsent = s === "needs";
           const isPopupOpen = s === "popup";
           const isVerifying = s === "verify";
@@ -367,59 +371,9 @@ const ChatConsentFlow = ({
                 key={tItem.key}
                 className="rounded-[12px] overflow-hidden bg-[var(--white-100)] border-2 border-[var(--primary-lighter)]"
               >
-                {/* Active Tool Header */}
-                <div className="px-3.5 py-2.5 bg-[var(--main-bg)] flex items-start justify-between gap-2">
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                      {t("consent.service_label", {
-                        defaultValue: "SERVICE {{current}} OF {{total}}",
-                        current: i + 1,
-                        total: totalServices,
-                      })}
-                    </span>
-                    <div className="text-xs font-bold text-[var(--black-900)] leading-tight">
-                      {toolTitle}
-                    </div>
-                    <div className="text-[11px] leading-snug text-[var(--text-muted)]">
-                      {toolDesc}
-                    </div>
-                  </div>
-
-                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center bg-[var(--primary-bg)]/25 text-[var(--black-900)]">
-                    {(s === "checking" || isVerifying) && <Spinner />}
-                    {s === "checking"
-                      ? t("consent.status.checking", {
-                          defaultValue: "Checking...",
-                        })
-                      : s === "error"
-                      ? t("consent.status.error", { defaultValue: "Error" })
-                      : isVerifying
-                      ? t("consent.status.verifying", {
-                          defaultValue: "Verifying...",
-                        })
-                      : t("consent.in_progress", {
-                          defaultValue: "In Progress",
-                        })}
-                  </span>
-                </div>
-
-                {/* Checking State */}
-                {s === "checking" && (
-                  <div className="px-3.5 py-2.5 border-t border-[var(--neutral-300)] flex items-center text-[11px] text-[var(--text-muted)]">
-                    <Spinner />
-                    <span>
-                      {t("consent.actions.checking_message", {
-                        defaultValue:
-                          "Checking authorization for {{toolName}}...",
-                        toolName: toolTitle,
-                      })}
-                    </span>
-                  </div>
-                )}
-
                 {/* Error State */}
                 {s === "error" && (
-                  <div className="px-3.5 py-2.5 border-t border-[var(--neutral-300)] flex items-center justify-between gap-2">
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <span className="text-[11px] text-[var(--danger-default)] font-semibold">
                       {t("consent.actions.error_message", {
                         defaultValue: "Could not verify {{toolName}}.",
@@ -438,9 +392,12 @@ const ChatConsentFlow = ({
                   </div>
                 )}
 
-                {/* Single Unified Authorization Action: Proceed -> Verify -> Loader */}
-                {(isNeedsConsent || isPopupOpen || isVerifying) && (
-                  <div className="px-3.5 py-3 flex gap-3 border-t border-[var(--neutral-300)]">
+                {/* Unified Single-Step Authorization: Checking -> Proceed -> Verify -> Loader */}
+                {(isChecking ||
+                  isNeedsConsent ||
+                  isPopupOpen ||
+                  isVerifying) && (
+                  <div className="px-3.5 py-3 flex gap-3">
                     <div
                       aria-hidden="true"
                       className="w-[26px] h-[26px] rounded-full flex items-center justify-center shrink-0 text-[var(--white-100)] bg-[var(--success-tint)]"
@@ -459,15 +416,22 @@ const ChatConsentFlow = ({
                             ? t("consent.step.verify_badge", {
                                 defaultValue: "AWAITING CONFIRMATION",
                               })
-                            : t("consent.step.auth_badge", {
-                                defaultValue: "ACTION REQUIRED",
-                              })}
+                            : toolTitle}
                         </span>
 
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[10px] font-semibold border border-dashed border-[var(--neutral-400)]">
-                          {t("consent.step_not_completed", {
-                            defaultValue: "Not completed",
-                          })}
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[10px] font-semibold border border-dashed border-[var(--neutral-400)] inline-flex items-center">
+                          {isChecking ? (
+                            <>
+                              <Spinner />
+                              {t("consent.status.checking", {
+                                defaultValue: "Checking Consent...",
+                              })}
+                            </>
+                          ) : (
+                            t("consent.step_not_completed", {
+                              defaultValue: "Not completed",
+                            })
+                          )}
                         </span>
                       </div>
 
@@ -477,10 +441,7 @@ const ChatConsentFlow = ({
                               defaultValue:
                                 "Automatically verifies consent once the popup closes, or click below to verify now.",
                             })
-                          : t("consent.step1.desc", {
-                              defaultValue:
-                                "Opens a popup window. Confirm there, then close it to continue.",
-                            })}
+                          : toolDesc}
                       </div>
 
                       {verifyFailed && (
@@ -492,7 +453,7 @@ const ChatConsentFlow = ({
                         </p>
                       )}
 
-                      {/* 1. Initial state: show Proceed to Consent button */}
+                      {/* 1. Consent required: show Proceed to Consent button */}
                       {isNeedsConsent && (
                         <button
                           type="button"
@@ -572,6 +533,13 @@ const ChatConsentFlow = ({
             </div>
           );
         })}
+
+        <div className="text-[11px] leading-snug text-[var(--text-muted)]">
+          {t("consent.consent_description", {
+            defaultValue:
+              "The consent page opens in a separate window. After it closes, we'll automatically verify access.",
+          })}
+        </div>
       </div>
     </div>
   );

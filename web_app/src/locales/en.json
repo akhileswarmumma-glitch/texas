@@ -86,6 +86,7 @@
     "hero_title": "One quick step before we get started.",
     "hero_subtitle": "Roadie Ranger needs your permission to use a few services on your behalf. We'll check each one, and you only need to approve the ones that are missing.",
     "card_title": "Connecting your services",
+    "card_subtitle" : "Authorize Roadie Ranger to access these services on your behalf.",
     "roadie_name": "Roadie",
     "user_menu": "User menu",
     "services_progress": "{{done}} of {{total}} services completed",
@@ -101,6 +102,7 @@
     "step2": {
       "badge": "STEP 2 · VERIFY",
       "title": "Automatically verifies consent when the popup closes, or click verify consent manually.",
+      "desc": "Automatically verifies consent once the popup closes, or click below to verify now.",
       "locked_hint": "Available after Step 1 is completed."
     },
     "progress": "Service {{current}} of {{total}}",
@@ -134,6 +136,7 @@
       "error_message": "We couldn't check consent for {{toolName}}. Please try again.",
       "retry_btn": "Try again",
       "ok_message": "Consent already provided for {{toolName}}."
-    }
+    },
+    "consent_description" : "The consent page opens in a separate window. After it closes, we'll automatically verify access."
   }
 }
