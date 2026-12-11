@@ -77,15 +77,16 @@
     "card_title": "Bienvenido de nuevo, Roadie",
     "card_subtitle": "Inicia sesión con tu cuenta de la empresa para acceder al portal de soporte para empleados.",
     "login_button": "Iniciar sesión",
-    "forgot_password": "¿Olvidaste tu contraseña?",
+    "forgot_password": "¿Olvidaste tu contraseña de TXRHLive?",
     "reset_password": "Restablécela aquí",
     "reset_notice": "Restablécelo tú mismo en unos sencillos pasos. No hace falta abrir un ticket ni usar el chat.",
     "sso_notice": "Serás redirigido de forma segura para iniciar sesión mediante inicio de sesión único (SSO)."
   },
   "consent": {
     "hero_title": "Un paso rápido antes de comenzar.",
-    "hero_subtitle": "Roadie Ranger necesita tu permiso para usar algunos servicios en tu nombre. Revisaremos cada uno y solo tendrás que aprobar los que falten.",
+    "hero_subtitle": "Roadie Ranger necesita tu permiso para acceder, en tu nombre, a algunos servicios aprobados por la organización. Revisaremos los permisos que ya tienes y solo te pediremos que apruebes los que faltan.",
     "card_title": "Conectando tus servicios",
+    "card_subtitle" : "Permite que Roadie Ranger acceda de forma segura a los servicios aprobados de tu organización.",
     "roadie_name": "Roadie",
     "user_menu": "Menú de usuario",
     "services_progress": "{{done}} de {{total}} servicios completados",

@@ -68,7 +68,7 @@
     "card_title": "Welcome Back, Roadie",
     "card_subtitle": "Sign in with your company account to access the employee support portal.",
     "login_button": "Login",
-    "forgot_password": "Forgot your password?",
+    "forgot_password": "Forgot your TXRHLive password?",
     "reset_password": "Reset it here",
     "reset_notice": "Reset it yourself in a few easy steps. No ticket or chat needed.",
     "sso_notice": "You'll be securely redirected to sign in via Single Sign-On (SSO)."
@@ -84,9 +84,9 @@
   },
   "consent": {
     "hero_title": "One quick step before we get started.",
-    "hero_subtitle": "Roadie Ranger needs your permission to use a few services on your behalf. We'll check each one, and you only need to approve the ones that are missing.",
+    "hero_subtitle": "Roadie Ranger needs your permission to access a few organization-approved services on your behalf. We'll check your existing permissions and only ask you to approve what's missing.",
     "card_title": "Connecting your services",
-    "card_subtitle" : "Authorize Roadie Ranger to access these services on your behalf.",
+    "card_subtitle" : "Allow Roadie Ranger to securely access your organization's approved services.",
     "roadie_name": "Roadie",
     "user_menu": "User menu",
     "services_progress": "{{done}} of {{total}} services completed",
