@@ -4,3 +4,13 @@
 
 
 g)e7?cA0Du.9_7-=
+
+
+
+when pop up window opens ->status -> Authorization open...
+
+
+when pop up window closed and verifying consent -> status-> Verifying consent for ServiceNow Support...
+
+message when pop up window is open -> 
+Automatically verifies consent once the authorisation window closes.
