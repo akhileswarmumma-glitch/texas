@@ -106,11 +106,23 @@ const ChatConsentFlow = ({
       credentials: "include",
       body: JSON.stringify({ tool: toolId, agent_name: toolName }),
     });
+    if (response.status === 401) {
+      if (activePopupCleanupRef.current) {
+        activePopupCleanupRef.current();
+      }
+      if (typeof handleLogout === "function") {
+        handleLogout();
+      }
+      const err = new Error("Unauthorized");
+      err.isUnauthorized = true;
+      throw err;
+    }
     if (!response.ok) {
       throw new Error(`Consent check failed: ${response.status}`);
     }
     return response.json();
   };
+
 
   const runChecks = async (start = 0, afterConsent = false) => {
     if (tools.length === 0) {
@@ -200,7 +212,7 @@ const ChatConsentFlow = ({
         resolve(result);
       };
 
-      activePopupCleanupRef.current = () => finish("cancelled");
+      activePopupCleanupRef.current = () => finish("manual");
 
       const pollId = window.setInterval(() => {
         if (popup.closed) {
@@ -248,7 +260,8 @@ const ChatConsentFlow = ({
       if (
         outcome === "completed" ||
         outcome === "closed" ||
-        outcome === "timeout"
+        outcome === "timeout" ||
+        outcome === "manual"
       ) {
         await runChecks(index, true);
       } else {

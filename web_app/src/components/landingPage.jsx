@@ -402,7 +402,9 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
             }}
           />
         )}
-        {isAgent && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) && (
+        {isAgent 
+        // && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) 
+        && (
           <div className={`flex flex-wrap gap-2 mt-3 pt-2 border-t border-black/10 ${mode === "voice" ? "italic cursor-not-allowed" : ""}`}>
             <button
               type="button"
@@ -937,8 +939,8 @@ function ChatExperience({
     addMessage(nextText, "user");
 
     try {
-      // const conversationId = sessionId || await onNewChat();
-      const conversationId = "1234123443ed"
+      const conversationId = sessionId || await onNewChat();
+      // const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -974,8 +976,8 @@ function ChatExperience({
       addMessage(inquiry, "user");
 
       try {
-        // const conversationId = sessionId || await onNewChat();
-        const conversationId = "1234123443ed"
+        const conversationId = sessionId || await onNewChat();
+        // const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }

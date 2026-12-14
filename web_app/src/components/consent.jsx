@@ -101,6 +101,7 @@ const ConsentPage = ({ onComplete }) => {
     setLinks((prev) => prev.map((l, idx) => (idx === i ? value : l)));
 
   // One API call for one tool
+  // One API call for one tool
   const verifyTool = async (toolId, toolName) => {
     const response = await fetch(CONSENT_API, {
       method: "POST",
@@ -111,6 +112,17 @@ const ConsentPage = ({ onComplete }) => {
       credentials: "include",
       body: JSON.stringify({ tool: toolId, agent_name: toolName }),
     });
+    if (response.status === 401) {
+      if (activePopupCleanupRef.current) {
+        activePopupCleanupRef.current();
+      }
+      if (typeof handleLogout === "function") {
+        handleLogout();
+      }
+      const err = new Error("Unauthorized");
+      err.isUnauthorized = true;
+      throw err;
+    }
     if (!response.ok) {
       throw new Error(`Consent check failed: ${response.status}`);
     }
@@ -197,7 +209,7 @@ const ConsentPage = ({ onComplete }) => {
         resolve(result);
       };
 
-      activePopupCleanupRef.current = () => finish("cancelled");
+      activePopupCleanupRef.current = () => finish("manual");
 
       const pollId = window.setInterval(() => {
         if (popup.closed) {
@@ -245,7 +257,8 @@ const ConsentPage = ({ onComplete }) => {
       if (
         outcome === "completed" ||
         outcome === "closed" ||
-        outcome === "timeout"
+        outcome === "timeout" ||
+        outcome === "manual"
       ) {
         await runChecks(index, true);
       } else {

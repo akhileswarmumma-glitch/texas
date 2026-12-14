@@ -11,7 +11,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
  */
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
 // const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1'; // same-origin BFF route; adjust if BFF is on a different host
-const CHAT_ENDPOINT = "http://127.0.0.1:8000/chatV1"
+const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1';
 const BUTTON_ENDPOINT = API_BASE ? `${API_BASE}/api/button` : '/api/button';
 const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId = "", selectedLanguage = "en") => {
   const [messages, setMessages] = useState([]);
@@ -136,12 +136,12 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
 
       case 'delta': {
         setProgressLabel('');
-        const nextDelta = currentDeltaRef.current + (frame.content || '');
+        const nextDelta = currentDeltaRef.current + (frame.content || frame.text || '');
         currentDeltaRef.current = nextDelta;
         setCurrentDelta(nextDelta);
 
         if (typeof callbackRef.current === 'function') {
-          callbackRef.current(frame.content || '', 'ai', {
+          callbackRef.current(frame.content || frame.text || '', 'ai', {
             streaming: true,
             response_language: responseLanguageRef.current,
           });
@@ -179,9 +179,10 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
 
       case 'done': {
         setProgressLabel('');
-        const agentText = (frame.agent_response || currentDeltaRef.current || '').trim();
+        const agentText = (
+          frame.agent_response || frame.text || currentDeltaRef.current || ''
+        ).trim();
         currentDeltaRef.current = '';
-        setCurrentDelta('');
 
         if (typeof callbackRef.current === 'function') {
           callbackRef.current(agentText, 'ai', {
@@ -417,38 +418,78 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
       await connect();
     }
 
-    const response = await fetch(BUTTON_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({
-        cache_hit: cacheHitRef.current || 'miss',
-        conversation_id: conversationIdRef.current || sessionId || '',
-        interaction_id: interactionIdRef.current || '',
-        previous_response_id: previousResponseIdRef.current || '',
-        check_consent: false,
-        user_message: text,
-        user_selected_language: selectedLanguage || 'en',
-      }),
-    });
+    setLoading?.(true);
+    setStatus('streaming');
 
-    if (response.status === 401) {
-      await handleLogout();
-      return;
-    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
-    const responseText = await response.text().catch(() => '');
-    if (!response.ok) {
-      throw new Error(`Button API error ${response.status}: ${responseText}`);
-    }
-
-    if (!responseText) return null;
     try {
-      return JSON.parse(responseText);
-    } catch {
-      return responseText;
+      const response = await fetch(BUTTON_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
+        },
+        credentials: 'include',
+        signal: controller.signal,
+        body: JSON.stringify({
+          cache_hit: cacheHitRef.current || 'miss',
+          conversation_id: conversationIdRef.current || sessionId || '',
+          interaction_id: interactionIdRef.current || '',
+          previous_response_id: previousResponseIdRef.current || '',
+          check_consent: false,
+          user_message: text,
+          user_selected_language: selectedLanguage || 'en',
+        }),
+      });
+
+      if (response.status === 401) {
+        await handleLogout();
+        return;
+      }
+
+      if (!response.ok || !response.body) {
+        const errorText = await response.text().catch(() => '');
+        throw new Error(`Button API error ${response.status}: ${errorText}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+        let boundary;
+        while ((boundary = buffer.indexOf('\n\n')) !== -1) {
+          const rawEvent = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+
+          const lines = rawEvent.split('\n');
+          for (const line of lines) {
+            const frame = parseSseLine(line.trim());
+            if (frame) handleFrame(frame);
+          }
+        }
+      }
+
+      buffer = buffer.trim();
+      if (buffer) {
+        for (const line of buffer.split('\n')) {
+          const frame = parseSseLine(line.trim());
+          if (frame) handleFrame(frame);
+        }
+      }
+
+      return null;
+    } finally {
+      abortControllerRef.current = null;
+      setLoading?.(false);
+      setStatus('connected');
     }
   }, [connect, handleLogout, selectedLanguage, sessionId]);
 
