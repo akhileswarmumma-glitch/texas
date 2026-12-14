@@ -37,7 +37,7 @@ const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   ""
 );
 
-const POPUP_TIMEOUT_MS = 1 * 60 * 1000;
+const POPUP_TIMEOUT_MS = 5 * 60 * 1000;
 
 /* ------------------------------------------------------------------ */
 /* STYLE HELPERS                                                       */
