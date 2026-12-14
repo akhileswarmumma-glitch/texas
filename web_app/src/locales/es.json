@@ -133,7 +133,7 @@
       "provide_consent_btn": "Otorgar consentimiento para {{toolName}}",
       "waiting_for_consent": "Esperando a que se complete el consentimiento",
       "verify_consent_btn": "Verificar el consentimiento manualmente",
-      "authorization_open": "Autorización abierta...",
+      "authorization_open": "Ventana de consentimiento abierta. Por favor, concede el acceso y ciérrala...",
       "verifying_message": "Confirmando consentimiento para {{toolName}}...",
       "error_message": "No pudimos verificar el consentimiento para {{toolName}}. Por favor, inténtalo de nuevo.",
       "retry_btn": "Intentar de nuevo",

@@ -496,12 +496,7 @@ const ConsentPage = ({ onComplete }) => {
                           </div>
 
                           <div className="text-[length:var(--body-xs-size)] text-[var(--text-muted)] leading-snug">
-                            {isPopupOpen
-                              ? t("consent.step2.desc", {
-                                  defaultValue:
-                                    "Automatically verifies consent once the popup closes, or click below to verify now.",
-                                })
-                              : toolDesc}
+                            {toolDesc}
                           </div>
 
                           {/* Loader shown below description while checking consent */}

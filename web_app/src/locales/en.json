@@ -133,7 +133,7 @@
       "provide_consent_btn": "Provide consent for {{toolName}}",
       "waiting_for_consent": "Waiting for consent to be completed",
       "verify_consent_btn": "Verify consent manually",
-      "authorization_open": "Authorization open...",
+      "authorization_open": "Consent window open. Please allow access and close it...",
       "verifying_message": "Verifying consent for {{toolName}}...",
       "error_message": "We couldn't check consent for {{toolName}}. Please try again.",
       "retry_btn": "Try again",
