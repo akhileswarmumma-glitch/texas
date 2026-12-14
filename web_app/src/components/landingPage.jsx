@@ -631,6 +631,7 @@ function ChatExperience({
 
   const {
     sendMessage: sendTextMessage,
+    sendButtonAction,
     progressLabel: textProgressLabel,
     stop: stopTextStream,
   } = useTextAgent(
@@ -756,6 +757,28 @@ function ChatExperience({
     sessionId,
     selectedLanguage,
   );
+
+  const handleSatisfactionAction = useCallback(async (text) => {
+    if (loading || isVoiceActive) return;
+
+    const action = text.trim();
+    if (!action) return;
+
+    addMessage(action, "user");
+    setLoading(true);
+    try {
+      await sendButtonAction(action);
+    } catch (error) {
+      console.error("Failed to submit satisfaction action:", error);
+      addMessage(
+        "Unable to submit your feedback. Please try again.",
+        "ai",
+        { error: true },
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [addMessage, isVoiceActive, loading, sendButtonAction]);
 
   const handlePlaybackToggle = useCallback(() => {
     const audio = audioRef.current;
@@ -1665,7 +1688,7 @@ function ChatExperience({
                       key={item.id}
                       item={item}
                       mode={mode}
-                      onAction={populateQuery}
+                      onAction={handleSatisfactionAction}
                       onConsentComplete={handleConsentCompleted}
                       disabled={loading || isVoiceActive}
                       isLastAgentMessage={index === lastAgentMessageIndex}

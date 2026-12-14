@@ -12,6 +12,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
 // const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1'; // same-origin BFF route; adjust if BFF is on a different host
 const CHAT_ENDPOINT = "http://127.0.0.1:8000/chatV1"
+const BUTTON_ENDPOINT = API_BASE ? `${API_BASE}/api/button` : '/api/button';
 const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId = "", selectedLanguage = "en") => {
   const [messages, setMessages] = useState([]);
   const [currentDelta, setCurrentDelta] = useState('');
@@ -411,6 +412,46 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     }
   };
 
+  const sendButtonAction = useCallback(async (text) => {
+    if (!conversationIdRef.current) {
+      await connect();
+    }
+
+    const response = await fetch(BUTTON_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        cache_hit: cacheHitRef.current || 'miss',
+        conversation_id: conversationIdRef.current || sessionId || '',
+        interaction_id: interactionIdRef.current || '',
+        previous_response_id: previousResponseIdRef.current || '',
+        check_consent: false,
+        user_message: text,
+        user_selected_language: selectedLanguage || 'en',
+      }),
+    });
+
+    if (response.status === 401) {
+      await handleLogout();
+      return;
+    }
+
+    const responseText = await response.text().catch(() => '');
+    if (!response.ok) {
+      throw new Error(`Button API error ${response.status}: ${responseText}`);
+    }
+
+    if (!responseText) return null;
+    try {
+      return JSON.parse(responseText);
+    } catch {
+      return responseText;
+    }
+  }, [connect, handleLogout, selectedLanguage, sessionId]);
+
   // Replaces the old WS "stop" message; aborts the in-flight fetch/stream.
   const stop = useCallback(() => {
     if (abortControllerRef.current) {
@@ -429,6 +470,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     currentDelta,
     progressLabel,
     sendMessage,
+    sendButtonAction,
     status,
     sessionId,
     isTextActive,
