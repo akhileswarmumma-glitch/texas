@@ -28,7 +28,7 @@ const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   ""
 );
 
-const POPUP_TIMEOUT_MS = 1 * 60 * 1000;
+const POPUP_TIMEOUT_MS = 5 * 60 * 1000;
 
 const iconBase =
   "flex shrink-0 items-center justify-center h-[32px] w-[32px] rounded-full border-[2px] font-bold text-xs";
@@ -185,10 +185,13 @@ const ChatConsentFlow = ({
   // Opens an app-controlled popup window and watches for /consent/done or manual close
   const openConsentPopup = (consentLink, consentDoneUrl) => {
     return new Promise((resolve) => {
-      const width = 850;
+      const width = 650;
       const height = 600;
       const margin = 24;
-      const left = window.screenX + margin;
+      const left = Math.max(
+        window.screenX,
+        window.screenX + window.outerWidth - width - margin
+      );
       const top =
         window.screenY + Math.max(0, (window.outerHeight - height) / 2);
       const features = `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`;
@@ -452,15 +455,25 @@ const ChatConsentFlow = ({
 
                       {/* 2. After clicking Proceed: hide Proceed button and show Verify Consent button */}
                       {isPopupOpen && (
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyClick(i)}
-                          className="self-start mt-0.5 text-[10px] px-3.5 py-2 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
-                        >
-                          {t("consent.actions.verify_consent_btn", {
-                            defaultValue: "Verify Consent",
-                          })}
-                        </button>
+                        <>
+                            <div className="flex items-center mt-1 text-[length:var(--body-xs-size)] font-medium text-[var(--text-muted)]">
+                            <Spinner />
+                            <span>
+                                {t("consent.actions.authorization_open", {
+                                defaultValue: "Authorization open...",
+                                })}
+                            </span>
+                            </div>
+                            {/* <button
+                            type="button"
+                            onClick={() => handleVerifyClick(i)}
+                            className="self-start mt-1 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
+                            >
+                            {t("consent.actions.verify_consent_btn", {
+                                defaultValue: "Verify Consent",
+                            })}
+                            </button> */}
+                        </>
                       )}
 
                       {/* 3. Auto-submit or manual Verify clicked: show loader */}

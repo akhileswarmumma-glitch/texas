@@ -102,7 +102,7 @@
     "step2": {
       "badge": "PASO 2 · VERIFICAR",
       "title": "Verifica automáticamente el consentimiento al cerrar la ventana emergente, o bien haz clic para verificar el consentimiento de forma manual.",
-      "desc": "Verifica automáticamente el consentimiento una vez que se cierra la ventana emergente, o haz clic a continuación para verificarlo ahora.",
+      "desc": "Verifica automáticamente el consentimiento una vez que se cierra la ventana de autorización.",
       "locked_hint": "Disponible después de completar el Paso 1."
     },
     "progress": "Servicio {{current}} de {{total}}",
@@ -133,6 +133,7 @@
       "provide_consent_btn": "Otorgar consentimiento para {{toolName}}",
       "waiting_for_consent": "Esperando a que se complete el consentimiento",
       "verify_consent_btn": "Verificar el consentimiento manualmente",
+      "authorization_open": "Autorización abierta...",
       "verifying_message": "Confirmando consentimiento para {{toolName}}...",
       "error_message": "No pudimos verificar el consentimiento para {{toolName}}. Por favor, inténtalo de nuevo.",
       "retry_btn": "Intentar de nuevo",

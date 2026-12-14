@@ -102,7 +102,7 @@
     "step2": {
       "badge": "STEP 2 · VERIFY",
       "title": "Automatically verifies consent when the popup closes, or click verify consent manually.",
-      "desc": "Automatically verifies consent once the popup closes, or click below to verify now.",
+      "desc": "Automatically verifies consent once the authorisation window closes.",
       "locked_hint": "Available after Step 1 is completed."
     },
     "progress": "Service {{current}} of {{total}}",
@@ -133,6 +133,7 @@
       "provide_consent_btn": "Provide consent for {{toolName}}",
       "waiting_for_consent": "Waiting for consent to be completed",
       "verify_consent_btn": "Verify consent manually",
+      "authorization_open": "Authorization open...",
       "verifying_message": "Verifying consent for {{toolName}}...",
       "error_message": "We couldn't check consent for {{toolName}}. Please try again.",
       "retry_btn": "Try again",

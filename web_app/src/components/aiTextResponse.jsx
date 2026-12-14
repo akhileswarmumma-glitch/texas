@@ -11,7 +11,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
  */
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
 // const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1'; // same-origin BFF route; adjust if BFF is on a different host
-const CHAT_ENDPOINT = API_BASE ? `${API_BASE}/api/chatV1` : '/api/chatV1';
+const CHAT_ENDPOINT = "http://127.0.0.1:8000/chatV1"
 const BUTTON_ENDPOINT = API_BASE ? `${API_BASE}/api/button` : '/api/button';
 const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId = "", selectedLanguage = "en") => {
   const [messages, setMessages] = useState([]);

@@ -101,7 +101,6 @@ const ConsentPage = ({ onComplete }) => {
     setLinks((prev) => prev.map((l, idx) => (idx === i ? value : l)));
 
   // One API call for one tool
-  // One API call for one tool
   const verifyTool = async (toolId, toolName) => {
     const response = await fetch(CONSENT_API, {
       method: "POST",
@@ -167,6 +166,9 @@ const ConsentPage = ({ onComplete }) => {
 
         setToolStatus(i, "ok");
       } catch (error) {
+        if (error?.isUnauthorized) {
+          return;
+        }
         console.error("Consent check failed:", error);
         setToolStatus(i, "error");
         return;
@@ -179,12 +181,13 @@ const ConsentPage = ({ onComplete }) => {
     }
   };
 
-  // Opens an app-controlled popup window and watches for /consent/done or manual close
+  // Opens an app-controlled popup window on the left side and watches for /consent/done or manual close
   const openConsentPopup = (consentLink, consentDoneUrl) => {
     return new Promise((resolve) => {
-      const width = 850;
-      const height = 600;
-      const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
+      const margin = 16;
+      const width = Math.min(720, Math.max(580, Math.floor(window.outerWidth * 0.48)));
+      const height = Math.min(600, Math.max(540, window.outerHeight - margin * 2));
+      const left = window.screenX + margin;
       const top =
         window.screenY + Math.max(0, (window.outerHeight - height) / 2);
 
@@ -454,7 +457,7 @@ const ConsentPage = ({ onComplete }) => {
                       </div>
                     )}
 
-                    {/* Unified Single-Step Authorization: Checking -> Proceed -> Verify -> Loader */}
+                    {/* Unified Single-Step Authorization: Checking -> Proceed -> Popup Open -> Verifying */}
                     {(isChecking ||
                       isNeedsConsent ||
                       isPopupOpen ||
@@ -538,17 +541,27 @@ const ConsentPage = ({ onComplete }) => {
                             </button>
                           )}
 
-                          {/* 2. Popup open: manual fallback Verify Consent button */}
+                          {/* 2. Popup open: show Authorization open loader (Verify Consent button commented out) */}
                           {isPopupOpen && (
-                            <button
-                              type="button"
-                              onClick={() => handleVerifyClick(i)}
-                              className="self-start mt-1 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
-                            >
-                              {t("consent.actions.verify_consent_btn", {
-                                defaultValue: "Verify Consent",
-                              })}
-                            </button>
+                            <>
+                              <div className="flex items-center mt-1 text-[length:var(--body-xs-size)] font-medium text-[var(--text-muted)]">
+                                <Spinner />
+                                <span>
+                                  {t("consent.actions.authorization_open", {
+                                    defaultValue: "Authorization open...",
+                                  })}
+                                </span>
+                              </div>
+                              {/* <button
+                                type="button"
+                                onClick={() => handleVerifyClick(i)}
+                                className="self-start mt-1 text-[10px] px-4 py-2.5 rounded-[5px] font-extrabold text-[var(--white-100)] bg-[var(--success-default)] cursor-pointer"
+                              >
+                                {t("consent.actions.verify_consent_btn", {
+                                  defaultValue: "Verify Consent",
+                                })}
+                              </button> */}
+                            </>
                           )}
 
                           {/* 3. Verifying state: inline spinner */}
