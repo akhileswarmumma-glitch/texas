@@ -3,14 +3,24 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 import httpx
-from backend_for_frontend.models.auth_models import ConversationResponse
-from backend_for_frontend.models.chat_model import ChatRequest
+from models.auth_models import ConversationResponse
+from models.chat_model import ChatRequest
 from router.auth import get_current_session
+from router.consent import consent_check
 from utils.utils import create_session, get_logger, get_http_client, user_from_session
 
 router = APIRouter(tags=["Chat"])
 
 BACKEND_URL_TEXT = os.environ.get("BACKEND_URL_TEXT", "http://localhost:8001")
+# F11: bounded streaming timeouts instead of timeout=None.
+# "read" = max silence between chunks, NOT total stream duration,
+# so long answers that keep streaming are unaffected.
+STREAM_TIMEOUT = httpx.Timeout(
+    connect=10.0,
+    read=120,
+    write=30.0,
+    pool=10.0,
+)
 
 
 def _rid(request: Request):
@@ -47,9 +57,13 @@ async def proxy_chat(
     rid = _rid(request)
     if not session:
         raise HTTPException(status_code=401, detail="Auth failed: no valid session")
+    # check_consent=true: consent check only; the response of /consent/check is returned as is (chat backend not called)
+    if body.check_consent:
+        return await consent_check(request=request, session=session, logger=logger)
     backend_token = session.sso_token["user_token"]
     foundry_token = session.sso_token["foundry_token"]
-    payload = body.model_dump()
+    mcp_token = session.sso_token["mcp_token"]
+    payload = body.model_dump(exclude={"check_consent"})      # BFF-only flag, not forwarded to the backend
 
     try:
         response = await http_client.post(
@@ -57,6 +71,7 @@ async def proxy_chat(
             headers={
                 "Authorization": f"Bearer {backend_token}",
                 "X-Foundry-Token": foundry_token,
+                "X-MCP-Token": mcp_token,
             },
             json=payload,
             timeout=60.0,
@@ -117,8 +132,12 @@ async def proxy_chat_v1(
     rid = _rid(request)
     if not session:
         raise HTTPException(status_code=401, detail="Auth failed: no valid session")
+    # check_consent=true: plain JSON consent result (not a stream), same as /chat
+    if body.check_consent:
+        return await consent_check(request=request, session=session, logger=logger)
     backend_token = session.sso_token["user_token"]
     foundry_token = session.sso_token["foundry_token"]
+    mcp_token = session.sso_token["mcp_token"]
 
     logger.log({
         "event": "bff_chat_stream_started",
@@ -135,9 +154,10 @@ async def proxy_chat_v1(
                 headers={
                     "Authorization": f"Bearer {backend_token}",
                     "X-Foundry-Token": foundry_token,
+                    "X-MCP-Token": mcp_token,
                 },
-                json=body.model_dump(),
-                timeout=None,
+                json=body.model_dump(exclude={"check_consent"}),
+                timeout=STREAM_TIMEOUT,
             ) as response:
                 if response.status_code != 200:
                     err_body = await response.aread()

@@ -12,6 +12,12 @@ notices when that SIGTERM happened (via the shared `scale_in_event` on
 app.state, set by main.py) and pushes ONE custom "notice" message down this
 WebSocket so the frontend can display it -- purely informational, the relay
 itself is completely unaffected and keeps running exactly as before.
+
+F6 (session expiry after logout): an already-open voice connection is re-validated against the
+application session every VOICE_SESSION_REVALIDATE_INTERVAL_S seconds (one small Cosmos point read of the
+sessions_user mapping, which /logout deletes). When the session is revoked - on THIS or ANY other replica -
+the browser gets one {"type":"notice","code":"session_revoked"} frame, the upstream voice backend
+connection is closed (so it stops using the user's tokens) and the browser socket is closed with code 1008.
 """
 from __future__ import annotations
 
@@ -28,12 +34,38 @@ import websockets
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from websockets.exceptions import ConnectionClosed
 
-from router.auth import get_current_session
+from router.auth import check_session_status, get_current_session
 from utils.utils import get_ws_logger, user_from_session
 
 BACKEND_URL_VOICE = os.environ.get("BACKEND_URL_VOICE", "ws://localhost:3001")
 INIT_HANDSHAKE_TIMEOUT_S = float(os.environ.get("INIT_HANDSHAKE_TIMEOUT_S", "10"))
 MAX_RELAY_FRAME_BYTES = int(os.environ.get("MAX_RELAY_FRAME_BYTES", str(20 * 1024 * 1024)))
+
+# F6: how often an OPEN voice connection re-checks that the application session is still valid, and how many
+# consecutive Cosmos errors are tolerated before the connection is closed (fail closed).
+# Worst case, a connection outlives a logout by about SESSION_REVALIDATE_INTERVAL_S seconds.
+SESSION_REVALIDATE_INTERVAL_S = float(os.environ.get("VOICE_SESSION_REVALIDATE_INTERVAL_S", "5"))
+SESSION_REVALIDATE_MAX_ERRORS = int(os.environ.get("VOICE_SESSION_REVALIDATE_MAX_ERRORS", "3"))
+SESSION_REVOKED_NOTICE_MESSAGE = os.environ.get(
+    "VOICE_SESSION_REVOKED_NOTICE_MESSAGE",
+    "Your session has ended. Please sign in again to continue.",
+)
+# end_reason values that mean "the server ended the call because the session is no longer valid"
+_SESSION_END_REASONS = ("session_revoked", "session_check_failed")
+
+# F9: exact browser origins allowed to open /voice/chat (comma-separated).
+# Browsers don't apply CORS to WebSockets, so the server must check Origin itself.
+allowed_ws_origins_env = os.getenv("ALLOWED_ORIGINS", "").strip()
+print(f"ALLOWED_ORIGINS are--==>:{allowed_ws_origins_env}")
+ALLOWED_WS_ORIGINS = (
+    [
+        origin.strip()
+        for origin in allowed_ws_origins_env.split(",")
+        if origin.strip()
+    ]
+    if allowed_ws_origins_env
+    else ["*"]
+)
 
 router = APIRouter(prefix="/voice", tags=["Voice Chat"])
 
@@ -47,7 +79,7 @@ async def _send_json_safe(ws: WebSocket, payload: dict) -> None:
 
 async def _receive_init_session_id(
     websocket: WebSocket,
-) -> Optional[tuple[Optional[str], Optional[str]]]:
+) -> Optional[tuple[Optional[str], Optional[str], Optional[str], str, str]]:
     try:
         raw = await asyncio.wait_for(websocket.receive_text(), timeout=INIT_HANDSHAKE_TIMEOUT_S)
     except (asyncio.TimeoutError, WebSocketDisconnect):
@@ -60,11 +92,19 @@ async def _receive_init_session_id(
         return None
     session_id = (msg.get("session_id") or "").strip()
     previous_response_id = msg.get("previous_response_id")
+    interaction_id = msg.get("interaction_id")
+    cache_hit = msg.get("cache_hit") or "miss"
+    selected_language = (
+        msg.get("user_selected_language") or msg.get("language") or "en"
+    )
     if msg.get("type") == "init":
         print("previous response-->",previous_response_id)
     return (
         session_id.strip() or None,
         (previous_response_id or "").strip() or None,
+        str(interaction_id).strip() if interaction_id is not None else None,
+        cache_hit,
+        str(selected_language).strip() or "en",
     )
 
 
@@ -151,6 +191,30 @@ async def _watch_scale_in(
     })
 
 
+# ---------------------------------------------------------------------------
+# F6: application-session watcher. UNLIKE _watch_scale_in above, this task IS part of the
+# asyncio.wait({...}, FIRST_COMPLETED) set in voice_chat_relay: when it returns, the call is over.
+# Returns "session_revoked" (logout / expiry / mapping gone) or "session_check_failed" (Cosmos kept
+# failing). Never returns while the session is valid; it is cancelled when the call ends.
+# ---------------------------------------------------------------------------
+async def _watch_auth_session(auth_session_id: str, expected_user_oid: Optional[str]) -> str:
+    consecutive_errors = 0
+    while True:
+        try:
+            status = await check_session_status(auth_session_id, expected_user_oid)
+        except Exception:  # noqa: BLE001  (check_session_status does not raise; defensive only)
+            status = "unknown"
+        if status == "revoked":
+            return "session_revoked"
+        if status == "active":
+            consecutive_errors = 0
+        else:
+            consecutive_errors += 1
+            if consecutive_errors >= SESSION_REVALIDATE_MAX_ERRORS:
+                return "session_check_failed"
+        await asyncio.sleep(SESSION_REVALIDATE_INTERVAL_S)
+
+
 @router.websocket("/chat")
 async def voice_chat_relay(
     websocket: WebSocket,
@@ -160,10 +224,26 @@ async def voice_chat_relay(
     request_id = websocket.headers.get("x-request-id") or str(uuid.uuid4())
     user_info = user_from_session(session)
 
+    # F9: reject a missing or unapproved Origin BEFORE accepting the handshake.
+    # Closing before accept() makes the server return HTTP 403 instead of 101.
+    origin = (websocket.headers.get("origin") or "").rstrip("/")
+    if origin not in ALLOWED_WS_ORIGINS:
+        logger.log({
+            "event": "bff_voice_origin_rejected",
+            "request_id": request_id,
+            "origin": origin or None,
+            "error_category": "auth_error",
+            "display_message": "WebSocket origin not allowed.",
+            **user_info,
+        })
+        await websocket.close(code=1008)
+        return
+
     try:
         backend_token = session.sso_token["user_token"]
         foundry_token = session.sso_token["foundry_token"]
         speech_token = session.sso_token["speech_token"]
+        mcp_token = session.sso_token["mcp_token"]
     except Exception as token_err:
         logger.log({
             "event": "bff_voice_auth_error",
@@ -176,13 +256,31 @@ async def voice_chat_relay(
         await websocket.close(code=1008)
         return
 
+    # F6: the APPLICATION session (cookie / session document id), distinct from the voice session_id that the
+    # browser sends in its init frame. It is what the watcher re-validates while the call is open.
+    auth_session_id = session.sso_token.get("id") or websocket.cookies.get("session_id")
+    auth_user_oid = session.sso_token.get("user_oid")
+    if not auth_session_id:
+        logger.log({
+            "event": "bff_voice_auth_error",
+            "request_id": request_id,
+            "error": "application session id not found",
+            "error_category": "auth_error",
+            "display_message": "Voice session could not be tied to an application session.",
+            **user_info,
+        })
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
     start_time = time.perf_counter()
 
     init_data = await _receive_init_session_id(websocket)
 
     print("init data is --==>",init_data)
-    session_id, previous_response_id = init_data or (None, None)
+    session_id, previous_response_id, interaction_id, cache_hit, selected_language = (
+        init_data or (None, None, None, "miss", "en")
+    )
 
     print("session id is -=>",session_id, "previous reponse id is==>",previous_response_id)
     if not session_id:
@@ -238,11 +336,15 @@ async def voice_chat_relay(
                     "backend_token": backend_token,
                     "foundry_token": foundry_token,
                     "speech_token": speech_token,
+                    "mcp_token": mcp_token,
                     "session_id": session_id,
                     "previous_response_id": previous_response_id,
+                    "interaction_id": interaction_id,
+                    "cache_hit": cache_hit,
+                    "user_selected_language": selected_language,
                 })
             )
-            
+
         except Exception as connect_err:
             logger.log({
                 "event": "bff_voice_upstream_connect_error",
@@ -268,8 +370,12 @@ async def voice_chat_relay(
             upstream_to_client = asyncio.create_task(
                 _pump_upstream_to_client(websocket, upstream_ws, counters)
             )
+            # F6: ends the call as soon as the application session is revoked (logout on any replica).
+            auth_watcher = asyncio.create_task(
+                _watch_auth_session(auth_session_id, auth_user_oid)
+            )
             done, pending = await asyncio.wait(
-                {client_to_upstream, upstream_to_client},
+                {client_to_upstream, upstream_to_client, auth_watcher},
                 return_when=asyncio.FIRST_COMPLETED,
             )
             for task in pending:
@@ -279,9 +385,26 @@ async def voice_chat_relay(
                     await task
                 except (asyncio.CancelledError, Exception):
                     pass
-            end_reason = (
-                "client_disconnected" if client_to_upstream in done else "backend_disconnected"
-            )
+            if auth_watcher in done and not auth_watcher.cancelled():
+                end_reason = auth_watcher.result()
+                logger.log({
+                    "event": "bff_voice_session_revoked",
+                    "request_id": request_id,
+                    "session_id": session_id,
+                    "reason": end_reason,
+                    "error_category": "auth_error",
+                    "display_message": "Voice call closed because the application session is no longer valid.",
+                    **user_info,
+                })
+                await _send_json_safe(websocket, {
+                    "type": "notice",
+                    "code": end_reason,
+                    "message": SESSION_REVOKED_NOTICE_MESSAGE,
+                })
+            else:
+                end_reason = (
+                    "client_disconnected" if client_to_upstream in done else "backend_disconnected"
+                )
             for task in done:
                 exc = task.exception()
                 if exc is not None and not isinstance(exc, (WebSocketDisconnect, ConnectionClosed)):
@@ -326,6 +449,7 @@ async def voice_chat_relay(
             **user_info,
         })
         try:
-            await websocket.close()
+            # 1008 (policy violation) tells the frontend this was an auth close, not a normal hang-up.
+            await websocket.close(code=1008 if end_reason in _SESSION_END_REASONS else 1000)
         except Exception:
             pass

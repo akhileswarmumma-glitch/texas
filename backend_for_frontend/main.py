@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import urlparse
 import os
 import json
 import time
@@ -21,7 +22,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from router.auth import router as auth_route, init_cosmos, aclose_cosmos
 from router.text_chat import router as text_chat_route
+from router.consent import router as consent_route, aclose_consent_cosmos
 from router.voice_chat import router as voice_route
+from router.service_now_client import router as service_now_route
+from router.button import router as button_route
 from utils.nr_logger import build_logger, traffic_source_ctx
 from utils.utils import classify_status, friendly_message
 from utils.canonical_redirect import CanonicalHostRedirectMiddleware
@@ -97,48 +101,122 @@ ENABLE_APIS = os.getenv("ENABLE_APIS", "false").lower() == "true"
 # F1 / F2 / F3 -- Content-Security-Policy, Permissions-Policy, anti-clickjacking
 #
 # CSP_MODE (env var):
-#   "report-only" (default) -- full CSP is sent as Content-Security-Policy-Report-Only:
-#                              the browser only LOGS violations in the console, nothing
-#                              is blocked, so functionality cannot break. A minimal
-#                              ENFORCED "frame-ancestors" policy is sent alongside it,
-#                              because frame-ancestors is ignored in Report-Only mode.
-#   "enforce"               -- full CSP is sent as Content-Security-Policy (blocking).
-#   "off"                   -- no CSP header (emergency rollback without a redeploy).
+#   "enforce" (default)  -- full CSP is sent as Content-Security-Policy (blocking).
+#   "report-only"        -- full CSP is sent as Content-Security-Policy-Report-Only
+#                           (browser only LOGS violations in the console, nothing is
+#                           blocked). A minimal ENFORCED "frame-ancestors" policy is
+#                           sent alongside it, because frame-ancestors is ignored in
+#                           Report-Only mode. Use this to debug a violation.
+#   "off"                -- no CSP header (emergency rollback without a code change).
 #
-# CSP_CONNECT_SRC_EXTRA (env var, optional): extra space/comma separated hosts for
-#   connect-src, e.g. "https://login.microsoftonline.com wss://other.txrh.com".
-#   wss://CANONICAL_HOST is added automatically so the voice WebSocket works even
-#   on browsers that do not match 'self' against ws/wss.
+# Hosts are derived automatically from the SAME env vars the frontend is built with:
+#   VITE_GOOGLE_FONT_URL   -> its origin is allowed in style-src; if it is Google Fonts
+#                             (fonts.googleapis.com), fonts.gstatic.com is allowed in font-src
+#   VITE_DEFAULT_BG_IMAGE  -> its origin is allowed in img-src
+#   wss://CANONICAL_HOST   -> added to connect-src automatically (voice WebSocket)
+#
+# script-src is 'self' plus blob: -- blob: is REQUIRED because the voice UI loads its
+# microphone AudioWorklet from a blob: URL (worklets are governed by script-src, not
+# worker-src). Once the worklet is shipped as a normal file under /assets, set
+# CSP_ALLOW_BLOB_SCRIPTS=false to drop blob: and tighten script-src to 'self' only.
+#
+# Optional env vars -- ADDITIONAL hosts, space/comma separated (not needed normally):
+#   CSP_STYLE_SRC_EXTRA / CSP_FONT_SRC_EXTRA / CSP_IMG_SRC_EXTRA / CSP_CONNECT_SRC_EXTRA
 # ---------------------------------------------------------------------------
-CSP_MODE = os.getenv("CSP_MODE", "report-only").strip().lower()
+CSP_MODE = os.getenv("CSP_MODE", "enforce").strip().lower()
 if CSP_MODE not in ("report-only", "enforce", "off"):
-    CSP_MODE = "report-only"
+    CSP_MODE = "enforce"
 
-_csp_connect = ["'self'"]
-_canonical_host = os.getenv("CANONICAL_HOST", "").strip().lower()
-if _canonical_host:
-    _csp_connect.append(f"wss://{_canonical_host}")
-_csp_connect += [
-    h for h in os.getenv("CSP_CONNECT_SRC_EXTRA", "").replace(",", " ").split() if h
-]
 
-CONTENT_SECURITY_POLICY = "; ".join([
-    "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    f"connect-src {' '.join(dict.fromkeys(_csp_connect))}",
-    "media-src 'self' blob:",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-src 'none'",
-    "frame-ancestors 'self'",
-])
+def _env_list(name: str) -> list:
+    """Space/comma separated env var -> list of non-empty tokens."""
+    return [t for t in os.getenv(name, "").replace(",", " ").split() if t]
 
-# Enforced even while the full policy is still in Report-Only (F3).
+
+def _env_flag(name: str, default: bool = True) -> bool:
+    """Boolean env var: false/0/no/off -> False, true/1/yes/on -> True, unset -> default."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() not in ("false", "0", "no", "off")
+
+
+def _origin_of(url: str) -> str:
+    """'https://host[:port]' of an absolute http(s) URL, else '' (relative paths,
+    empty values and other schemes need no CSP host)."""
+    try:
+        parts = urlparse((url or "").strip())
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        return ""
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _vite_csp_hosts(font_url: str, bg_image_url: str):
+    """Derives (style_hosts, font_hosts, img_hosts) from VITE_GOOGLE_FONT_URL and
+    VITE_DEFAULT_BG_IMAGE so the CSP always matches what the frontend loads."""
+    style_hosts, font_hosts, img_hosts = [], [], []
+    font_origin = _origin_of(font_url)
+    if font_origin:
+        style_hosts.append(font_origin)            # the font CSS file
+        if urlparse(font_origin).hostname == "fonts.googleapis.com":
+            font_hosts.append("https://fonts.gstatic.com")  # the font files it references
+    bg_origin = _origin_of(bg_image_url)
+    if bg_origin:
+        img_hosts.append(bg_origin)
+    return style_hosts, font_hosts, img_hosts
+
+
+def _build_csp(
+    canonical_host: str = "",
+    connect_extra=(),
+    style_extra=(),
+    font_extra=(),
+    img_extra=(),
+    script_extra=(),
+) -> str:
+    connect = ["'self'"]
+    if canonical_host:
+        connect.append(f"wss://{canonical_host}")   # voice WebSocket
+    connect += list(connect_extra)
+
+    def _join(base, extra):
+        return " ".join(dict.fromkeys(list(base) + list(extra)))
+
+    self_ = "'self'"
+    return "; ".join([
+        "default-src 'self'",
+        "script-src " + _join([self_], script_extra),
+        "style-src " + _join([self_, "'unsafe-inline'"], style_extra),
+        "img-src " + _join([self_, "data:"], img_extra),
+        "font-src " + _join([self_], font_extra),
+        "connect-src " + _join(connect, []),
+        "media-src 'self' blob:",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-src 'none'",
+        "frame-ancestors 'self'",
+    ])
+
+
+_vite_style, _vite_font, _vite_img = _vite_csp_hosts(
+    os.getenv("VITE_GOOGLE_FONT_URL", ""),
+    os.getenv("VITE_DEFAULT_BG_IMAGE", ""),
+)
+
+CONTENT_SECURITY_POLICY = _build_csp(
+    canonical_host=os.getenv("CANONICAL_HOST", "").strip().lower(),
+    connect_extra=_env_list("CSP_CONNECT_SRC_EXTRA"),
+    style_extra=_vite_style + _env_list("CSP_STYLE_SRC_EXTRA"),
+    font_extra=_vite_font + _env_list("CSP_FONT_SRC_EXTRA"),
+    img_extra=_vite_img + _env_list("CSP_IMG_SRC_EXTRA"),
+    script_extra=["blob:"] if _env_flag("CSP_ALLOW_BLOB_SCRIPTS", True) else [],
+)
+
+# Enforced even when the full policy is in Report-Only mode (F3).
 FRAME_ANCESTORS_POLICY = "frame-ancestors 'self'"
 
 # FastAPI Swagger/ReDoc load scripts/styles from a CDN and use inline scripts,
@@ -184,7 +262,7 @@ PERMISSIONS_POLICY = ", ".join([
 #   environment variable when cross-origin browser access is required.
 # ---------------------------------------------------------------------------
 allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "").strip()
-print(f"ALLOWED_ORIGINS are--==>:{allowed_origins_env}")
+
 ALLOWED_ORIGINS = (
     [
         origin.strip()
@@ -192,9 +270,9 @@ ALLOWED_ORIGINS = (
         if origin.strip()
     ]
     if allowed_origins_env
-    else ["*"]
+    else []
 )
-print(f"ALLOWED_ORIGINS_Formated:{ALLOWED_ORIGINS}")
+
 if "*" in ALLOWED_ORIGINS:
     raise RuntimeError("ALLOWED_ORIGINS must not contain '*' when credentials are enabled.")
 
@@ -302,6 +380,7 @@ async def lifespan(app: FastAPI):
     finally:
         await app.state.http_client.aclose()
         await aclose_session_cache()
+        await aclose_consent_cosmos()
         await aclose_cosmos()
         await app.state.logger.aclose()
 
@@ -317,7 +396,10 @@ app.add_middleware(CanonicalHostRedirectMiddleware)
 
 app.include_router(auth_route)
 app.include_router(text_chat_route, prefix="/api")
+app.include_router(consent_route, prefix="/api")
 app.include_router(voice_route)
+app.include_router(service_now_route)
+app.include_router(button_route, prefix="/api")
 
 
 # ==================================================
