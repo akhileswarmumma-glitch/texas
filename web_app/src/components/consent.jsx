@@ -28,7 +28,9 @@ const TOOLS = [
 ];
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
-const CONSENT_API = `${API_BASE || ''}/api/consent/verify`
+const CONSENT_API = API_BASE
+  ? `${API_BASE}/get_consent`
+  : "http://127.0.0.1:8000/get_consent";
 
 const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   /\/+$/,
@@ -168,7 +170,7 @@ const ConsentPage = ({ onComplete }) => {
   // Opens an app-controlled popup window and watches for /consent/done or manual close
   const openConsentPopup = (consentLink, consentDoneUrl) => {
     return new Promise((resolve) => {
-      const width = 520;
+      const width = 850;
       const height = 600;
       const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
       const top =
@@ -240,7 +242,11 @@ const ConsentPage = ({ onComplete }) => {
     try {
       const outcome = await openConsentPopup(link, consentDoneUrl);
 
-      if (outcome === "completed" || outcome === "closed") {
+      if (
+        outcome === "completed" ||
+        outcome === "closed" ||
+        outcome === "timeout"
+      ) {
         await runChecks(index, true);
       } else {
         setVerifyFailed(true);
@@ -455,15 +461,7 @@ const ConsentPage = ({ onComplete }) => {
                         <div className="flex-1 flex flex-col gap-1.5 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[length:var(--body-xs-size)] font-extrabold tracking-wider text-[var(--black-900)] uppercase">
-                              {isVerifying
-                                ? t("consent.step.verifying_badge", {
-                                    defaultValue: "VERIFYING ACCESS",
-                                  })
-                                : isPopupOpen
-                                ? t("consent.step.verify_badge", {
-                                    defaultValue: "AWAITING CONFIRMATION",
-                                  })
-                                : toolTitle}
+                              {toolTitle}
                             </span>
 
                             <span className="px-2.5 py-0.5 rounded-full bg-[var(--neutral-200)] text-[var(--text-muted)] text-[length:var(--body-xs-size)] font-semibold border border-dashed border-[var(--neutral-400)] inline-flex items-center">
