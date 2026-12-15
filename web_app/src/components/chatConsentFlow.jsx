@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useUser } from "../context/UserContext.jsx";
 
 const ALL_TOOLS = [
   {
@@ -54,6 +55,7 @@ const ChatConsentFlow = ({
   onComplete,
 }) => {
   const { t, i18n } = useTranslation();
+  const { handleLogout } = useUser();
 
   const tools = useMemo(() => {
     if (!Array.isArray(missingTools) || missingTools.length === 0) {
@@ -96,7 +98,7 @@ const ChatConsentFlow = ({
   const setToolLink = (i, value) =>
     setLinks((prev) => prev.map((l, idx) => (idx === i ? value : l)));
 
-  const verifyTool = async (toolId, toolName) => {
+  const verifyTool = async (toolId) => {
     const response = await fetch(CONSENT_API, {
       method: "POST",
       headers: {
@@ -104,7 +106,7 @@ const ChatConsentFlow = ({
         "Accept-Language": i18n.language,
       },
       credentials: "include",
-      body: JSON.stringify({ tool: toolId, agent_name: toolName }),
+      body: JSON.stringify({ tool: toolId }),
     });
     if (response.status === 401) {
       if (activePopupCleanupRef.current) {
@@ -156,7 +158,7 @@ const ChatConsentFlow = ({
       setToolStatus(i, isVerify ? "verify" : "checking");
 
       try {
-        const data = await verifyTool(tools[i].toolId, tools[i].toolName);
+        const data = await verifyTool(tools[i].toolId);
 
         if (data.consent_required) {
           setToolLink(i, data.consent_link || (i === 0 ? initialLink : ""));
