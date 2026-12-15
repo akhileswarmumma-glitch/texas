@@ -402,9 +402,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
             }}
           />
         )}
-        {isAgent 
-        // && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) 
-        && (
+        {isAgent  && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) && (
           <div className={`flex flex-wrap gap-2 mt-3 pt-2 border-t border-black/10 ${mode === "voice" ? "italic cursor-not-allowed" : ""}`}>
             <button
               type="button"

@@ -107,7 +107,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
         setCurrentDelta('');
         if (typeof callbackRef.current === 'function') {
           callbackRef.current(
-            frame.agent_response || 'Please provide the consent to access the tools',
+            frame.agent_response || '',
             'ai',
             { streaming: false, link: frame.link || '', consentRequired: true }
           );

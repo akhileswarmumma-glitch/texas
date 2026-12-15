@@ -312,13 +312,13 @@ const ChatConsentFlow = ({
     <div className="mt-3 w-full max-w-[520px] rounded-[16px]">
       {/* Header */}
       <div>
-        <h6 className="text-sm font-extrabold text-[var(--tertiary-contrast)]">
+        {/* <h6 className="text-sm font-extrabold text-[var(--tertiary-contrast)]">
           {t("consent.in_chat_consent_card_title", {
             defaultValue: "Connect your services",
           })}
-        </h6>
+        </h6> */}
         <p className="mt-1.5 text-xs text-[var(--text-body)] leading-snug">
-          {t("consent.card_subtitle", {
+          {t("consent.in_chat_consent_card_sub_title", {
             defaultValue:
               "Authorize Roadie Ranger to access these services on your behalf.",
           })}
