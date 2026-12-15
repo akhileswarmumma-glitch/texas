@@ -95,3 +95,4 @@ async def chat(request: Request):
 
 {"type": "meta", "conversation_id": "1234123443ed", "response_id": "resp-b9967952", "interaction_id": "int-08a25e97", "cache_hit": "miss", "response_language": "en"}
 {"type": "consent", "agent_response": "Please provide the consent and then continue asking your queries", "cache_hit": "hit", "response_language": "en", "missing_tools": ["snow", "ai-search"], "interaction_id": "int-84cfe063"}
+data: {"type": "consent", "response_id": null, "interaction_id": null, "cache_hit": "miss", "response_language": "en", "link": "", "agent_response": "Please provide the consent and then continue asking your queries", "ticket_number": null, "missing_tools": ["ai-search"]}
