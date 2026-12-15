@@ -821,7 +821,7 @@ function ChatExperience({
         addMessage(
           t("consent.voice_required_message", {
             defaultValue:
-              "Please authorize the required services below to start voice chat.",
+              "",
           }),
           "ai",
           {
