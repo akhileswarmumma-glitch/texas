@@ -313,7 +313,7 @@ const ChatConsentFlow = ({
       {/* Header */}
       <div>
         <h6 className="text-sm font-extrabold text-[var(--tertiary-contrast)]">
-          {t("consent.card_title", {
+          {t("consent.in_chat_consent_card_title", {
             defaultValue: "Connect your services",
           })}
         </h6>

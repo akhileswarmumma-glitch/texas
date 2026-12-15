@@ -86,6 +86,7 @@
     "hero_title": "One quick step before we get started.",
     "hero_subtitle": "Roadie Ranger needs your permission to access a few organization-approved services on your behalf. We'll check your existing permissions and only ask you to approve what's missing.",
     "card_title": "Connecting your services",
+    "in_chat_consent_card_title": "Please provide your consent for the services listed below to proceed.",
     "card_subtitle" : "Allow Roadie Ranger to securely access your organization's approved services.",
     "roadie_name": "Roadie",
     "user_menu": "User menu",
