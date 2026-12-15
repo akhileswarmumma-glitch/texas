@@ -549,6 +549,7 @@ function ChatExperience({
   const wasVoiceActive = useRef(false);
   const skipVoiceCloseRefresh = useRef(false);
   const pendingQueryRef = useRef("");
+  const pendingVoiceStartRef = useRef(false);
   const [consentPending, setConsentPending] = useState(false);
 
   const addMessage = useCallback((message, sender = "ai", meta = {}) => {
@@ -631,6 +632,56 @@ function ChatExperience({
     await onLogout();
   }, [onLogout]);
 
+  
+  const checkVoiceConsent = useCallback(async () => {
+    const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+    const consentApi = apiBase
+      ? `${apiBase}/get_consent`
+      : "http://127.0.0.1:8000/get_consent";
+
+    const toolsToCheck = [
+      { toolId: "snow", toolName: "Snow-Check-Consent" },
+      { toolId: "ai-search", toolName: "AI-Search-Check-Consent" },
+    ];
+
+    const missingTools = [];
+    let initialLink = "";
+
+    for (const tool of toolsToCheck) {
+      const response = await fetch(consentApi, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept-Language": selectedLanguage,
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          tool: tool.toolId,
+          agent_name: tool.toolName,
+        }),
+      });
+
+      if (response.status === 401) {
+        await handleLogout();
+        return { unauthorized: true, missingTools: [], initialLink: "" };
+      }
+
+      if (!response.ok) {
+        throw new Error(`Consent check failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.consent_required) {
+        missingTools.push(tool.toolId);
+        if (!initialLink && data.consent_link) {
+          initialLink = data.consent_link;
+        }
+      }
+    }
+
+    return { unauthorized: false, missingTools, initialLink };
+  }, [handleLogout, selectedLanguage]);
+
   const {
     sendMessage: sendTextMessage,
     sendButtonAction,
@@ -643,16 +694,7 @@ function ChatExperience({
     sessionId,
     selectedLanguage,
   );
-  const handleConsentCompleted = useCallback(() => {
-    setConsentPending(false);
-    const queryToRetry = pendingQueryRef.current?.trim();
-    if (!queryToRetry || loading) return;
-    pendingQueryRef.current = "";
 
-    // Show the user query again in the chat window before sending to the agent
-    addMessage(queryToRetry, "user");
-    void sendTextMessage(queryToRetry, sessionId, { reSubmit: true });
-  }, [addMessage, loading, sendTextMessage, sessionId]);
 
   const audioRef = useRef(null);
   const suppressPauseNotifyRef = useRef(false);
@@ -760,6 +802,79 @@ function ChatExperience({
     selectedLanguage,
   );
 
+  const startVoiceChat = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { unauthorized, missingTools, initialLink } =
+        await checkVoiceConsent();
+
+      if (unauthorized) {
+        setLoading(false);
+        return;
+      }
+
+      if (missingTools.length > 0) {
+        pendingVoiceStartRef.current = true;
+        setLoading(false);
+        addMessage(
+          t("consent.voice_required_message", {
+            defaultValue:
+              "Please authorize the required services below to start voice chat.",
+          }),
+          "ai",
+          {
+            consentRequired: true,
+            missingTools,
+            link: initialLink,
+          },
+        );
+        return;
+      }
+
+      pendingVoiceStartRef.current = false;
+      setLoading(false);
+      const nextSessionId = await onNewChat();
+      await startVoiceSession({ sessionId: nextSessionId || sessionId });
+    } catch (error) {
+      console.error("Voice consent pre-check failed:", error);
+      setLoading(false);
+      addMessage(t("chat.error_start"), "ai", { error: true });
+    }
+  }, [
+    addMessage,
+    checkVoiceConsent,
+    onNewChat,
+    sessionId,
+    startVoiceSession,
+    t,
+  ]);
+
+    const handleConsentCompleted = useCallback(async () => {
+    setConsentPending(false);
+
+    if (pendingVoiceStartRef.current) {
+      pendingVoiceStartRef.current = false;
+      const nextSessionId = await onNewChat();
+      await startVoiceSession({ sessionId: nextSessionId || sessionId });
+      return;
+    }
+
+    const queryToRetry = pendingQueryRef.current?.trim();
+    if (!queryToRetry || loading) return;
+    pendingQueryRef.current = "";
+
+    // Show the user query again in the chat window before sending to the agent
+    addMessage(queryToRetry, "user");
+    void sendTextMessage(queryToRetry, sessionId, { reSubmit: true });
+  }, [
+    addMessage,
+    loading,
+    onNewChat,
+    sendTextMessage,
+    sessionId,
+    startVoiceSession,
+  ]);
+
   const handleSatisfactionAction = useCallback(async (text) => {
     if (loading || isVoiceActive) return;
 
@@ -806,10 +921,7 @@ function ChatExperience({
     notifyPlaybackEnded();
   }, [notifyPlaybackEnded, pauseSpeaking, setAgentSpeakingGate]);
 
-  const startVoiceChat = useCallback(async () => {
-    const nextSessionId = await onNewChat();
-    await startVoiceSession({ sessionId: nextSessionId || sessionId });
-  }, [onNewChat, sessionId, startVoiceSession]);
+
 
   useEffect(() => {
     setAgentSpeakingGateRef.current = setAgentSpeakingGate;
@@ -939,8 +1051,8 @@ function ChatExperience({
     addMessage(nextText, "user");
 
     try {
-      const conversationId = sessionId || await onNewChat();
-      // const conversationId = "1234123443ed"
+      // const conversationId = sessionId || await onNewChat();
+      const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -976,8 +1088,8 @@ function ChatExperience({
       addMessage(inquiry, "user");
 
       try {
-        const conversationId = sessionId || await onNewChat();
-        // const conversationId = "1234123443ed"
+        // const conversationId = sessionId || await onNewChat();
+        const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }
@@ -1042,10 +1154,12 @@ function ChatExperience({
       }
     }
 
-    try {
-      await onNewChat();
-    } catch (err) {
-      console.error("New chat setup failed after mode switch:", err);
+    if (nextMode === "text") {
+      try {
+        await onNewChat();
+      } catch (err) {
+        console.error("New chat setup failed after mode switch:", err);
+      }
     }
 
     if (nextMode === "voice") {
@@ -1117,6 +1231,7 @@ function ChatExperience({
 
   const handleDisconnect = useCallback(async () => {
     stopTextStream?.();
+    pendingVoiceStartRef.current = false;
     setLoading(false);
     setMessages([]);
     setDraft("");
@@ -1334,15 +1449,6 @@ function ChatExperience({
             // 2. FULLY close the current voice session
             // ------------------------------------------------
             await stopVoiceSession();
-
-            // ------------------------------------------------
-            // 3. Create fresh conversation
-            // ------------------------------------------------
-            await onNewChat();
-
-            // ------------------------------------------------
-            // 4. Start completely fresh WebSocket + mic
-            // ------------------------------------------------
             await startVoiceChat();
           } catch (err) {
             console.error("Failed to restart voice session:", err);
@@ -1418,6 +1524,7 @@ function ChatExperience({
 
   const handleLogoClick = useCallback(async () => {
     stopTextStream?.();
+    pendingVoiceStartRef.current = false;
     setLoading(false);
 
     // Prevent the isVoiceActive effect from also creating another conversation.
@@ -1814,10 +1921,10 @@ function ChatExperience({
                               <button
                                 type="button"
                                 onClick={handleMicClick}
-                                disabled={loading || !isVoiceActive}
+                                disabled={loading || !isVoiceActive || consentPending}
                                 onMouseDown={async (e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode || loading) return;
+                                  if (!isVoiceActive || !pttMode || loading || consentPending) return;
                                   try {
                                     suspendCapture();
                                     setIsRecording(true);
@@ -1855,7 +1962,7 @@ function ChatExperience({
                                 }}
                                 onTouchStart={async (e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode || loading) return;
+                                  if (!isVoiceActive || !pttMode || loading || consentPending) return;
                                   try {
                                     suspendCapture();
                                     setIsRecording(true);
@@ -1883,16 +1990,20 @@ function ChatExperience({
                                   setIsRecording(false);
                                 }}
                                 title={
-                                  listeningBlocked
+                                consentPending
+                                  ? "Complete consent to enable microphone"
+                                  : listeningBlocked
                                     ? listeningStatusText
                                     : pttMode
                                       ? "Hold to talk"
                                       : isRecording
                                         ? "Click to mute"
                                         : "Click to unmute"
-                                }
-                                aria-label={
-                                  !isVoiceActive
+                              }
+                              aria-label={
+                                consentPending
+                                  ? "Complete consent to enable microphone"
+                                  : !isVoiceActive
                                     ? "Connect first to speak"
                                     : listeningBlocked
                                       ? listeningStatusText
@@ -1901,14 +2012,14 @@ function ChatExperience({
                                         : isRecording
                                           ? "Click to mute microphone"
                                           : "Click to unmute microphone"
-                                }
+                              }
                                 className={`h-11 w-11 cursor-pointer rounded-full grid place-items-center text-2xl shadow-md transition-colors ${
                                   isVoiceActive
                                     ? isRecording
                                       ? "bg-[var(--primary-default)] text-white"
                                       : "bg-[var(--primary-bg)] text-white"
                                     : "bg-[var(--primary-bg)] text-white"
-                                } ${loading ? "opacity-50 cursor-not-allowed" : ""} ${
+                                    } ${loading || !isVoiceActive || consentPending ? "opacity-50 cursor-not-allowed" : ""} ${
                                   isAudioCapturing ? "mic-recording" : ""
                                 }`}
                               >
