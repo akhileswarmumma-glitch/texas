@@ -152,6 +152,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
 
       case 'consent': {
         setProgressLabel('');
+        // New frame type your WS code never had to handle.
         currentDeltaRef.current = '';
         setCurrentDelta('');
         const missingTools = Array.isArray(frame.missing_tools)
@@ -179,10 +180,9 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
 
       case 'done': {
         setProgressLabel('');
-        const agentText = (
-          frame.agent_response || frame.text || currentDeltaRef.current || ''
-        ).trim();
+        const agentText = (frame.agent_response || frame.text || currentDeltaRef.current || '').trim();
         currentDeltaRef.current = '';
+        setCurrentDelta('');
 
         if (typeof callbackRef.current === 'function') {
           callbackRef.current(agentText, 'ai', {
