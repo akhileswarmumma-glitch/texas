@@ -7,7 +7,32 @@ g)e7?cA0Du.9_7-=
 
 
 
-({
+@app.post("/chatV1")
+async def chat(request: Request):
+    body = await request.json()
+    user_message = body.get("user_message", "").lower()
+    conversation_id = body.get("conversation_id") or str(uuid.uuid4())
+    lang = body.get("user_selected_language", "en")
+    check_consent = body.get("check_consent", False)
+
+    async def event_stream():
+        interaction_id = f"int-{uuid.uuid4().hex[:8]}"
+        response_id = f"resp-{uuid.uuid4().hex[:8]}"
+
+        # 1. Meta frame (sets response_id, conversation_id, and switches status to 'streaming')
+        yield sse_event({
+            "type": "meta",
+            "conversation_id": conversation_id,
+            "response_id": response_id,
+            "interaction_id": interaction_id,
+            "cache_hit": "miss",
+            "response_language": lang,
+        })
+        await asyncio.sleep(0.3)
+
+        # --- SCENARIO A: Trigger Consent Flow (default or if "consent" is in message) ---
+        if check_consent:
+            yield sse_event({
                 "type": "consent",
                 "agent_response": "Please provide the consent and then continue asking your queries",
                 "cache_hit": "hit",
@@ -15,3 +40,55 @@ g)e7?cA0Du.9_7-=
                 "missing_tools": ["snow","ai-search"],
                 "interaction_id": interaction_id,
             })
+            return
+
+        # --- SCENARIO B: Trigger Error Flow (if "error" is in message) ---
+        if "error" in user_message:
+            yield sse_event({
+                "type": "error",
+                "error": "Too Many Requests",
+                "response_language": lang,
+            })
+            return
+
+        # --- SCENARIO C: Normal Streaming Flow (Status -> Deltas -> Done) ---
+        yield sse_event({
+            "type": "status",
+            "label": "Searching ServiceNow tickets...",
+        })
+        await asyncio.sleep(0.8)
+
+        chunks = [
+            "Here ", "is ", "a ", "simulated ", "streaming ",
+            "response ", "from ", "the ", "dummy ", "backend."
+        ]
+        full_text = ""
+        for chunk in chunks:
+            full_text += chunk
+            yield sse_event({
+                "type": "delta",
+                "content": chunk,
+                "response_language": lang,
+            })
+            await asyncio.sleep(0.15)
+
+        yield sse_event({
+            "type": "done",
+            "agent_response": full_text,
+            "response_id": response_id,
+            "ticket_number": "INC0012345",
+            "link": "",
+            "cache_hit": "miss",
+            "response_language": lang,
+            "interaction_id": interaction_id,
+        })
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

@@ -647,7 +647,8 @@ function ChatExperience({
     const missingTools = [];
     let initialLink = "";
 
-    for (const tool of toolsToCheck) {
+    for (let i = 0; i < toolsToCheck.length; i++) {
+      const tool = toolsToCheck[i];
       const response = await fetch(consentApi, {
         method: "POST",
         headers: {
@@ -672,10 +673,13 @@ function ChatExperience({
 
       const data = await response.json();
       if (data.consent_required) {
-        missingTools.push(tool.toolId);
-        if (!initialLink && data.consent_link) {
-          initialLink = data.consent_link;
-        }
+        // Stop immediately on the first tool needing consent and pass it + remaining tools to ChatConsentFlow
+        const remainingToolIds = toolsToCheck.slice(i).map((tItem) => tItem.toolId);
+        return {
+          unauthorized: false,
+          missingTools: remainingToolIds,
+          initialLink: data.consent_link || "",
+        };
       }
     }
 
