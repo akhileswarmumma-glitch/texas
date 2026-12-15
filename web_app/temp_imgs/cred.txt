@@ -92,3 +92,6 @@ async def chat(request: Request):
             "X-Accel-Buffering": "no",
         },
     )
+
+{"type": "meta", "conversation_id": "1234123443ed", "response_id": "resp-b9967952", "interaction_id": "int-08a25e97", "cache_hit": "miss", "response_language": "en"}
+{"type": "consent", "agent_response": "Please provide the consent and then continue asking your queries", "cache_hit": "hit", "response_language": "en", "missing_tools": ["snow", "ai-search"], "interaction_id": "int-84cfe063"}
