@@ -1034,16 +1034,16 @@ function ChatExperience({
 
   const submit = useCallback(() => {
     const text = draft.trim();
-    if (!text || loading || isVoiceActive) return;
+    if (!text || loading || isVoiceActive || consentPending) return;
     pendingQueryRef.current = text;
     addMessage(text, "user");
     setDraft("");
     void sendTextMessage(text);
-  }, [addMessage, draft, isVoiceActive, loading, sendTextMessage]);
+  }, [addMessage, consentPending, draft, isVoiceActive, loading, sendTextMessage]);
 
   const startLandingTextChat = useCallback(async () => {
     const text = draft.trim();
-    if (!text || loading || isVoiceActive) return;
+    if (!text || loading || isVoiceActive || consentPending) return;
 
     const nextText = text;
     pendingQueryRef.current = nextText;
@@ -1064,21 +1064,21 @@ function ChatExperience({
       setLoading(false);
       addMessage(t("chat.error_start"), "ai", { error: true });
     }
-  }, [addMessage, draft, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId]);
+  }, [addMessage, consentPending, draft, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId]);
 
   const selectInquiry = useCallback(
     (text) => {
       // kept for legacy use; prefer populateQuery
-      if (loading || isVoiceActive) return;
+      if (loading || isVoiceActive || consentPending) return;
       addMessage(text, "user");
       void sendTextMessage(text);
     },
-    [addMessage, isVoiceActive, loading, sendTextMessage],
+    [addMessage, consentPending, isVoiceActive, loading, sendTextMessage],
   );
 
   const populateQuery = useCallback(
     async (text) => {
-      if (loading || isVoiceActive) return;
+      if (loading || isVoiceActive || consentPending) return;
 
       const inquiry = text.trim();
       if (!inquiry) return;
@@ -1106,7 +1106,7 @@ function ChatExperience({
         );
       }
     },
-    [addMessage, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId],
+    [addMessage, consentPending, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId],
   );
 
   const requestModeChange = useCallback(
@@ -1829,10 +1829,10 @@ function ChatExperience({
                     <div className="relative flex-1">
                       <textarea
                         ref={textareaRef}
-                        className="block w-full min-h-[45px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-base"
+                        className="block w-full min-h-[45px] max-h-[150px] resize-none overflow-y-auto rounded-2xl border border-emerald-800 bg-[#f6f1e6] px-3 py-4 pr-20 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
                         value={draft}
                         rows={1}
-                        disabled={isVoiceActive}
+                        disabled={isVoiceActive || consentPending}
                         placeholder={inputPlaceholder}
                         onChange={(event) => {
                           const textarea = event.target;
@@ -1846,7 +1846,7 @@ function ChatExperience({
                         onKeyDown={(event) => {
                           if (event.key === "Enter" && !event.shiftKey) {
                             event.preventDefault();
-                            void startLandingTextChat();
+                            if (!consentPending) void startLandingTextChat();
                           }
                         }}
                       />
@@ -1879,7 +1879,7 @@ function ChatExperience({
                         {draft.trim() && (
                           <button
                             type="button"
-                            disabled={loading || isVoiceActive}
+                            disabled={loading || isVoiceActive || consentPending}
                             onClick={() => void startLandingTextChat()
                             }
                             className="flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer bg-[var(--secondary-contrast)] text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
@@ -2130,11 +2130,11 @@ function ChatExperience({
                         key={inquiry.text}
                         type="button"
                         onClick={() => {
-                          if (mode === "voice") return;
+                          if (mode === "voice" || consentPending) return;
                           populateQuery(inquiry.text);
                         }}
-                        disabled={mode === "voice"}
-                        className={`w-full rounded-xl border border-[var(--primary-default)] bg-[var(--primary-contrast)] p-3 text-left transition hover:opacity-95 ${mode === "voice" ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+                        disabled={mode === "voice" || consentPending}
+                        className={`w-full rounded-xl border border-[var(--primary-default)] bg-[var(--primary-contrast)] p-3 text-left transition hover:opacity-95 ${mode === "voice" || consentPending ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         {/* {inquiry.category && (
                           <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--primary-bg)]">
