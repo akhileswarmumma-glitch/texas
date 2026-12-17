@@ -407,9 +407,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
             <button
               type="button"
               disabled={disabled || mode === "voice"}
-              onClick={() =>
-                onAction?.(actionT("chat.yes_action"))
-              }
+              onClick={() => onAction?.(actionT("chat.yes_action"), isCacheHit)}
               className="rounded-lg text-[var(--success-default)] bg-white px-3 py-1.5 text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50"
             >
               {mode === "voice" ? `“${actionT("chat.yes")}”` : actionT("chat.yes")}
@@ -417,9 +415,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
             <button
               type="button"
               disabled={disabled || mode === "voice"}
-              onClick={() =>
-                onAction?.(actionT("chat.no_action"))
-              }
+              onClick={() => onAction?.(actionT("chat.no_action"), isCacheHit)}
               className="rounded-lg text-[var(--danger-default)] bg-white px-3 py-1.5 text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50"
             >
               {mode === "voice" ? `“${actionT("chat.no")}”` : actionT("chat.no")}
@@ -1214,6 +1210,18 @@ useEffect(() => {
     [addMessage, consentPending, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId],
   );
 
+  const handlePromptAction = useCallback(
+  (text, isCacheHit) => {
+    if (isCacheHit) {
+      void handleSatisfactionAction(text);
+    } else {
+      void populateQuery(text);
+    }
+  },
+  [handleSatisfactionAction, populateQuery],
+);
+
+
   const requestModeChange = useCallback(
     (nextMode) => {
       if (!nextMode || nextMode === mode) {
@@ -1904,7 +1912,7 @@ useEffect(() => {
                       key={item.id}
                       item={item}
                       mode={mode}
-                      onAction={handleSatisfactionAction}
+                      onAction={handlePromptAction}
                       onConsentComplete={handleConsentCompleted}
                       disabled={loading || isVoiceActive}
                       isLastAgentMessage={index === lastAgentMessageIndex}
