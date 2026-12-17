@@ -25,6 +25,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
   const currentDeltaRef = useRef('');
   const conversationIdRef = useRef(initialSessionId || null);
   const previousResponseIdRef = useRef('');
+  const agentNameRef = useRef('');
   const interactionIdRef = useRef('');
   const cacheHitRef = useRef('miss');
   const responseLanguageRef = useRef(selectedLanguage || 'en');
@@ -43,6 +44,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     abortControllerRef.current = null;
     conversationIdRef.current = initialSessionId;
     previousResponseIdRef.current = '';
+    agentNameRef.current = '';
     interactionIdRef.current = '';
     cacheHitRef.current = 'miss';
     responseLanguageRef.current = selectedLanguage || 'en';
@@ -106,6 +108,12 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
   };
 
   const handleFrame = (frame) => {
+    if (Object.prototype.hasOwnProperty.call(frame, 'agent_name')) {
+      agentNameRef.current =
+        typeof frame.agent_name === 'string' && frame.agent_name.trim()
+          ? frame.agent_name.trim()
+          : null;
+    }
     if (Object.prototype.hasOwnProperty.call(frame, 'interaction_id')) {
       interactionIdRef.current = frame.interaction_id ?? '';
     }
@@ -127,6 +135,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
       case 'meta':
         // Track response_id so the NEXT turn can send it as previous_response_id.
         previousResponseIdRef.current = frame.response_id || '';
+        agentNameRef.current = frame.agent_name || '';
         if (frame.conversation_id) {
           conversationIdRef.current = frame.conversation_id;
           setSessionId(frame.conversation_id);
@@ -195,6 +204,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
           });
         }
         previousResponseIdRef.current = frame.response_id || previousResponseIdRef.current;
+        agentNameRef.current = frame.agent_name || agentNameRef.current;
         setLoading?.(false);
         setStatus('connected');
         break;
@@ -265,6 +275,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
       conversationIdRef.current = requestedId;
       setSessionId(requestedId);
       previousResponseIdRef.current = '';
+      agentNameRef.current = '';
       interactionIdRef.current = null;
       cacheHitRef.current = 'miss';
       responseLanguageRef.current = selectedLanguage || 'en';
@@ -303,6 +314,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
         signal: controller.signal,
         body: JSON.stringify({
           user_message: text,
+          agent_name: agentNameRef.current || '',
           user_selected_language: selectedLanguage,
           conversation_id: conversationIdRef.current,
           previous_response_id: previousResponseIdRef.current || '',
@@ -434,6 +446,7 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
         credentials: 'include',
         signal: controller.signal,
         body: JSON.stringify({
+          agent_name: agentNameRef.current || '',
           cache_hit: cacheHitRef.current || 'miss',
           conversation_id: conversationIdRef.current || sessionId || '',
           interaction_id: interactionIdRef.current || '',
