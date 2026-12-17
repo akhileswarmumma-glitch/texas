@@ -222,7 +222,7 @@ const markdownRendor = {
   },
 };
 
-const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConsentComplete, disabled = false, isLastAgentMessage = false }) {
+const MessageBubble = memo(function MessageBubble({ item, mode, onAction, onConsentComplete, disabled = false, isLastAgentMessage = false }) {
   const { t, i18n } = useTranslation()
   const responseLanguage = item.response_language === "es" ? "es" : "en";
   // const actionT = i18n.getFixedT(responseLanguage);
@@ -267,8 +267,8 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
   const promptLanguage = englishPrompt
     ? "en"
     : spanishPrompt
-    ? "es"
-    : responseLanguage
+      ? "es"
+      : responseLanguage
 
   const actionT = i18n.getFixedT(promptLanguage);
 
@@ -285,7 +285,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
         const htmlBlob = new Blob([htmlContent], { type: "text/html" });
         const textBlob = new Blob([plainText], { type: "text/plain" });
 
-      await navigator.clipboard.write([
+        await navigator.clipboard.write([
           new ClipboardItem({
             "text/html": htmlBlob,
             "text/plain": textBlob,
@@ -402,7 +402,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction,onConse
             }}
           />
         )}
-        {isAgent  && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) && (
+        {isAgent && !item.streaming && isLastAgentMessage && (englishPrompt || spanishPrompt) && (
           <div className={`flex flex-wrap gap-2 mt-3 pt-2 border-t border-black/10 ${mode === "voice" ? "italic cursor-not-allowed" : ""}`}>
             <button
               type="button"
@@ -587,17 +587,17 @@ function ChatExperience({
           return previous.map((item, i) =>
             i === index
               ? {
-                  ...item,
-                  message,
-                  streaming: false,
-                  message_id: meta.message_id || item.message_id,
-                  link: meta.link || item.link,
-                  resources: meta.resources || item.resources,
-                  consentRequired: meta.consentRequired,
-                  missingTools: meta.missingTools || item.missingTools,
-                  cache_hit: meta.cache_hit || meta.cacheHit || item.cache_hit || item.cacheHit,
-                  response_language: meta.response_language || item.response_language,
-                }
+                ...item,
+                message,
+                streaming: false,
+                message_id: meta.message_id || item.message_id,
+                link: meta.link || item.link,
+                resources: meta.resources || item.resources,
+                consentRequired: meta.consentRequired,
+                missingTools: meta.missingTools || item.missingTools,
+                cache_hit: meta.cache_hit || meta.cacheHit || item.cache_hit || item.cacheHit,
+                response_language: meta.response_language || item.response_language,
+              }
               : item,
           );
         }
@@ -626,12 +626,12 @@ function ChatExperience({
     await onLogout();
   }, [onLogout]);
 
-  
+
   const checkVoiceConsent = useCallback(async () => {
     const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
     const consentApi = apiBase
-      ? `${apiBase}/get_consent`
-      : "http://127.0.0.1:8000/get_consent";
+      ? `${apiBase}/api/consent/verify`
+      : "/api/consent/verify";
 
     const toolsToCheck = [
       { toolId: "snow", toolName: "Snow-Check-Consent" },
@@ -767,7 +767,7 @@ function ChatExperience({
     audioRef.current.currentTime = 0;
     setAudioCurrentTime(0);
     const p = audioRef.current.play();
-    if (p && p.then) p.catch(() => {});
+    if (p && p.then) p.catch(() => { });
   }, []);
 
   const {
@@ -847,7 +847,7 @@ function ChatExperience({
     t,
   ]);
 
-    const handleConsentCompleted = useCallback(async () => {
+  const handleConsentCompleted = useCallback(async () => {
     setConsentPending(false);
 
     if (pendingVoiceStartRef.current) {
@@ -901,7 +901,7 @@ function ChatExperience({
 
     if (audio.paused) {
       const playPromise = audio.play();
-      if (playPromise?.then) playPromise.catch(() => {});
+      if (playPromise?.then) playPromise.catch(() => { });
       return;
     }
 
@@ -929,108 +929,108 @@ function ChatExperience({
   const [pttMode, setPttMode] = useState(true);
   const pttHeldRef = useRef(false);
 
-const beginPttCapture = useCallback(async () => {
-  if (!isVoiceActive || !pttMode || loading || consentPending || pttHeldRef.current) {
-    return;
-  }
-
-  pttHeldRef.current = true;
-  try {
-    suspendCapture();
-    setIsRecording(true);
-
-    if (agentSpeaking || isPlaying) {
-      handleInterrupt();
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (!pttHeldRef.current) return;
+  const beginPttCapture = useCallback(async () => {
+    if (!isVoiceActive || !pttMode || loading || consentPending || pttHeldRef.current) {
+      return;
     }
 
-    await startCapture();
-  } catch (err) {
-    console.error(err);
+    pttHeldRef.current = true;
+    try {
+      suspendCapture();
+      setIsRecording(true);
+
+      if (agentSpeaking || isPlaying) {
+        handleInterrupt();
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (!pttHeldRef.current) return;
+      }
+
+      await startCapture();
+    } catch (err) {
+      console.error(err);
+      pttHeldRef.current = false;
+      setIsRecording(false);
+    }
+  }, [
+    isVoiceActive,
+    pttMode,
+    loading,
+    consentPending,
+    agentSpeaking,
+    isPlaying,
+    handleInterrupt,
+    suspendCapture,
+    startCapture,
+  ]);
+
+  const endPttCapture = useCallback(() => {
+    if (!pttHeldRef.current) return;
     pttHeldRef.current = false;
+
+    try {
+      stopCapture();
+    } catch (err) {
+      console.error(err);
+    }
     setIsRecording(false);
-  }
-}, [
-  isVoiceActive,
-  pttMode,
-  loading,
-  consentPending,
-  agentSpeaking,
-  isPlaying,
-  handleInterrupt,
-  suspendCapture,
-  startCapture,
-]);
+  }, [stopCapture]);
 
-const endPttCapture = useCallback(() => {
-  if (!pttHeldRef.current) return;
-  pttHeldRef.current = false;
+  useEffect(() => {
+    if (mode !== "voice" || !isVoiceActive || !pttMode) return;
 
-  try {
-    stopCapture();
-  } catch (err) {
-    console.error(err);
-  }
-  setIsRecording(false);
-}, [stopCapture]);
+    const isEditableTarget = (target) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable
+      );
+    };
 
-useEffect(() => {
-  if (mode !== "voice" || !isVoiceActive || !pttMode) return;
+    const handleKeyDown = (event) => {
+      if (event.code !== "Space") return;
+      if (isEditableTarget(event.target)) return;
+      if (showModeWarning || showDisconnectWarning || Boolean(voiceNotice)) return;
 
-  const isEditableTarget = (target) => {
-    if (!(target instanceof HTMLElement)) return false;
-    const tag = target.tagName;
-    return (
-      tag === "INPUT" ||
-      tag === "TEXTAREA" ||
-      tag === "SELECT" ||
-      target.isContentEditable
-    );
-  };
+      event.preventDefault();
+      if (event.repeat) return;
 
-  const handleKeyDown = (event) => {
-    if (event.code !== "Space") return;
-    if (isEditableTarget(event.target)) return;
-    if (showModeWarning || showDisconnectWarning || Boolean(voiceNotice)) return;
+      void beginPttCapture();
+    };
 
-    event.preventDefault();
-    if (event.repeat) return;
+    const handleKeyUp = (event) => {
+      if (event.code !== "Space") return;
+      if (isEditableTarget(event.target)) return;
 
-    void beginPttCapture();
-  };
+      event.preventDefault();
+      endPttCapture();
+    };
 
-  const handleKeyUp = (event) => {
-    if (event.code !== "Space") return;
-    if (isEditableTarget(event.target)) return;
+    const handleWindowBlur = () => {
+      endPttCapture();
+    };
 
-    event.preventDefault();
-    endPttCapture();
-  };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
 
-  const handleWindowBlur = () => {
-    endPttCapture();
-  };
-
-  window.addEventListener("keydown", handleKeyDown);
-  window.addEventListener("keyup", handleKeyUp);
-  window.addEventListener("blur", handleWindowBlur);
-
-  return () => {
-    window.removeEventListener("keydown", handleKeyDown);
-    window.removeEventListener("keyup", handleKeyUp);
-    window.removeEventListener("blur", handleWindowBlur);
-  };
-}, [
-  mode,
-  isVoiceActive,
-  pttMode,
-  showModeWarning,
-  showDisconnectWarning,
-  voiceNotice,
-  beginPttCapture,
-  endPttCapture,
-]);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
+    };
+  }, [
+    mode,
+    isVoiceActive,
+    pttMode,
+    showModeWarning,
+    showDisconnectWarning,
+    voiceNotice,
+    beginPttCapture,
+    endPttCapture,
+  ]);
 
   const listeningBlocked = loading || agentSpeaking || isPlaying;
   const listeningStatusText = loading
@@ -1154,8 +1154,8 @@ useEffect(() => {
     addMessage(nextText, "user");
 
     try {
-      // const conversationId = sessionId || await onNewChat();
-      const conversationId = "1234123443ed"
+      const conversationId = sessionId || await onNewChat();
+      // const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -1191,8 +1191,8 @@ useEffect(() => {
       addMessage(inquiry, "user");
 
       try {
-        // const conversationId = sessionId || await onNewChat();
-        const conversationId = "1234123443ed"
+        const conversationId = sessionId || await onNewChat();
+        // const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }
@@ -1209,11 +1209,12 @@ useEffect(() => {
     },
     [addMessage, consentPending, isVoiceActive, loading, onNewChat, sendTextMessage, sessionId],
   );
-
+  
   const handlePromptAction = useCallback(
   (text, isCacheHit) => {
     if (isCacheHit) {
-      void handleSatisfactionAction(text);
+      // void handleSatisfactionAction(text);
+      void populateQuery(text);
     } else {
       void populateQuery(text);
     }
@@ -1416,7 +1417,7 @@ useEffect(() => {
             audioRef.current.removeAttribute("src");
             audioRef.current.load?.();
           }
-        } catch (e) {}
+        } catch (e) { }
         setAudioUrl(null);
         setAudioBlob(null);
         setAudioCurrentTime(0);
@@ -1521,7 +1522,7 @@ useEffect(() => {
           setAudioDuration(0);
 
           setIsRecording(false);
-        } catch (e) {}
+        } catch (e) { }
 
         if (nextMode === "text") {
           handleLogoClick();
@@ -1749,11 +1750,10 @@ useEffect(() => {
                 type="button"
                 title="Start a new chat"
                 onClick={() => void handleLogoClick()}
-                className={`inline-flex gap-2 cursor-pointer items-center justify-center rounded-full border px-2.5 py-1.5 text-[10px] font-bold sm:px-3 sm:text-xs ${
-                  mode === "text"
+                className={`inline-flex gap-2 cursor-pointer items-center justify-center rounded-full border px-2.5 py-1.5 text-[10px] font-bold sm:px-3 sm:text-xs ${mode === "text"
                     ? "border-[var(--primary-default)] bg-[var(--primary-default)] text-white"
                     : "border-emerald-800 bg-[#102a20] text-gray-200"
-                }`}
+                  }`}
               >
                 <FiPlus className="text-[10px] sm:text-xs" />
                 <FiMessageSquare className="text-xs sm:hidden" />
@@ -1931,11 +1931,11 @@ useEffect(() => {
                     ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-1.5"
                     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-1.5"
                 }
-                // className={
-                //   !showQuickInquiries
-                //     ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
-                //     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
-                // }
+              // className={
+              //   !showQuickInquiries
+              //     ? "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+              //     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
+              // }
               >
                 <div className="flex items-end gap-2 sm:gap-3">
                   {mode === "text" && (
@@ -2057,38 +2057,36 @@ useEffect(() => {
                                   endPttCapture();
                                 }}
                                 title={
-                                consentPending
-                                  ? "Complete consent to enable microphone"
-                                  : listeningBlocked
-                                    ? listeningStatusText
-                                    : pttMode
-                                      ? "Hold to talk"
-                                      : isRecording
-                                        ? "Click to mute"
-                                        : "Click to unmute"
-                              }
-                              aria-label={
-                                consentPending
-                                  ? "Complete consent to enable microphone"
-                                  : !isVoiceActive
-                                    ? "Connect first to speak"
+                                  consentPending
+                                    ? "Complete consent to enable microphone"
                                     : listeningBlocked
                                       ? listeningStatusText
                                       : pttMode
-                                        ? "Hold to speak"
+                                        ? "Hold to talk"
                                         : isRecording
-                                          ? "Click to mute microphone"
-                                          : "Click to unmute microphone"
-                              }
-                                className={`h-11 w-11 cursor-pointer rounded-full grid place-items-center text-2xl shadow-md transition-colors ${
-                                  isVoiceActive
+                                          ? "Click to mute"
+                                          : "Click to unmute"
+                                }
+                                aria-label={
+                                  consentPending
+                                    ? "Complete consent to enable microphone"
+                                    : !isVoiceActive
+                                      ? "Connect first to speak"
+                                      : listeningBlocked
+                                        ? listeningStatusText
+                                        : pttMode
+                                          ? "Hold to speak"
+                                          : isRecording
+                                            ? "Click to mute microphone"
+                                            : "Click to unmute microphone"
+                                }
+                                className={`h-11 w-11 cursor-pointer rounded-full grid place-items-center text-2xl shadow-md transition-colors ${isVoiceActive
                                     ? isRecording
                                       ? "bg-[var(--primary-default)] text-white"
                                       : "bg-[var(--primary-bg)] text-white"
                                     : "bg-[var(--primary-bg)] text-white"
-                                    } ${loading || !isVoiceActive || consentPending ? "opacity-50 cursor-not-allowed" : ""} ${
-                                  isAudioCapturing ? "mic-recording" : ""
-                                }`}
+                                  } ${loading || !isVoiceActive || consentPending ? "opacity-50 cursor-not-allowed" : ""} ${isAudioCapturing ? "mic-recording" : ""
+                                  }`}
                               >
                                 <span className="text-[17px]">
                                   {isRecording ? "🎤" : "🎙️"}
@@ -2107,13 +2105,16 @@ useEffect(() => {
                             </div>
                           </div>
                           <div className="flex w-full justify-center mt-1 items-center gap-2 text-[10px] text-[var(--text-muted)]">
-                            <span>🎧</span>
-                            <span className="italic">
-                              {t("voice.headphone_tip")}
+                            <span>
+                              🎙️ {t("voice.desktop_tip_prefix")}{" "}
+                              <strong>{t("voice.spacebar_key")}</strong>{" "}
+                              {t("voice.desktop_tip_suffix")}{" "}
+                              <span aria-hidden="true">🎧</span>{" "}
+                              <strong>{t("voice.headphone_recommended")}</strong>
                             </span>
                           </div>
                         </div>
-                      </div>
+                                           </div>
 
                       <audio
                         ref={audioRef}
@@ -2207,9 +2208,8 @@ useEffect(() => {
                           </div>
                         )} */}
                         <div
-                          className={`text-[11px] font-medium leading-relaxed text-[var(--secondary-contrast)] ${
-                            mode === "voice" ? "italic" : ""
-                          }`}
+                          className={`text-[11px] font-medium leading-relaxed text-[var(--secondary-contrast)] ${mode === "voice" ? "italic" : ""
+                            }`}
                         >
                           {mode === "voice" ? `“${inquiry.text}”` : inquiry.text}
                         </div>
@@ -2309,50 +2309,50 @@ useEffect(() => {
           </div>
         )}
 
-          {/* Mode switch warning popup */}
-          {/* Mode switch warning popup */}
-          <WarningPopUp
-            isOpen={showModeWarning}
-            onClose={() => {
-              setPendingMode(null);
-              setShowModeWarning(false);
-            }}
-            onContinue={confirmModeChange}
-            message={
-              pendingMode === "voice"
-                ? t("warnings.switch_to_voice")
-                : pendingMode === "text"
-                  ? t("warnings.switch_to_text")
+        {/* Mode switch warning popup */}
+        {/* Mode switch warning popup */}
+        <WarningPopUp
+          isOpen={showModeWarning}
+          onClose={() => {
+            setPendingMode(null);
+            setShowModeWarning(false);
+          }}
+          onContinue={confirmModeChange}
+          message={
+            pendingMode === "voice"
+              ? t("warnings.switch_to_voice")
+              : pendingMode === "text"
+                ? t("warnings.switch_to_text")
 
-                  : t("warnings.switch_default")
-            }
-          />
+                : t("warnings.switch_default")
+          }
+        />
 
-          {/* Disconnect warning popup */}
-          <WarningPopUp
-            isOpen={showDisconnectWarning}
-            onClose={() => {
-              setShowDisconnectWarning(false);
-            }}
-            onContinue={() => {
-              setShowDisconnectWarning(false);
-              void handleLogoClick();
-            }}
-            message={t("warnings.close_voice")}
-            continueLabel={t("warnings.continue")}
-          />
+        {/* Disconnect warning popup */}
+        <WarningPopUp
+          isOpen={showDisconnectWarning}
+          onClose={() => {
+            setShowDisconnectWarning(false);
+          }}
+          onContinue={() => {
+            setShowDisconnectWarning(false);
+            void handleLogoClick();
+          }}
+          message={t("warnings.close_voice")}
+          continueLabel={t("warnings.continue")}
+        />
 
-          <WarningPopUp
-            isOpen={Boolean(voiceNotice)}
-            onClose={() => setVoiceNotice("")}
-            message={voiceNotice}
-            singleAction
-            cancelLabel={t("warnings.dismiss")}
-          />
+        <WarningPopUp
+          isOpen={Boolean(voiceNotice)}
+          onClose={() => setVoiceNotice("")}
+          message={voiceNotice}
+          singleAction
+          cancelLabel={t("warnings.dismiss")}
+        />
 
       </section>
 
-      {mode === null && (
+      {/* {mode === null && (
         <footer
           className="fixed bottom-0 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[950px] -translate-x-1/2 bg-[#faf5ea] px-3 py-1 text-center text-[10px] leading-4 text-[var(--text-muted)] sm:w-[calc(100%-2rem)] sm:px-5 sm:text-[11px]"
           role="note"
@@ -2360,7 +2360,7 @@ useEffect(() => {
           <span className="font-semibold">{t("landing.disclaimer_label")}: </span>
           <span className="italic">{t("landing.recording_disclaimer")}</span>
         </footer>
-      )}
+      )} */}
     </main>
   );
 }

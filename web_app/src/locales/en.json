@@ -37,7 +37,11 @@
     "hold_to_talk": "Hold to talk",
     "click_to_mute": "Click to mute",
     "click_to_unmute": "Click to unmute",
-    "headphone_tip": "For best voice recognition, use headphones or earbuds.",
+    "headphone_tip": "Desktop: Hold SPACEBAR to talk, release to mute.",
+    "desktop_tip_prefix": "Desktop: Hold",
+    "spacebar_key": "SPACEBAR",
+    "desktop_tip_suffix": "to talk, release to mute.",
+    "headphone_recommended": "Headphones recommended.",
     "state": {
       "reconnecting": "reconnecting...",
       "idle": "idle",

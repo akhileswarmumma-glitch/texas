@@ -37,7 +37,11 @@
     "hold_to_talk": "Mantén presionado para hablar",
     "click_to_mute": "Haz clic para silenciar",
     "click_to_unmute": "Haz clic para activar el micrófono",
-    "headphone_tip": "Para un mejor reconocimiento de voz, usa audífonos o auriculares.",
+    "headphone_tip": "En escritorio: mantén presionada la BARRA ESPACIADORA para hablar y suéltala para silenciar.",
+    "desktop_tip_prefix": "En escritorio: mantén presionada",
+    "spacebar_key": "LA BARRA ESPACIADORA",
+    "desktop_tip_suffix": "para hablar y suéltala para silenciar.",
+    "headphone_recommended": "Se recomienda usar audífonos.",
     "state": {
       "reconnecting": "reconectando...",
       "idle": "inactivo",
