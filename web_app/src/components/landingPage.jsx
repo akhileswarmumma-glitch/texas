@@ -931,6 +931,110 @@ function ChatExperience({
 
   const [isRecording, setIsRecording] = useState(false);
   const [pttMode, setPttMode] = useState(true);
+  const pttHeldRef = useRef(false);
+
+const beginPttCapture = useCallback(async () => {
+  if (!isVoiceActive || !pttMode || loading || consentPending || pttHeldRef.current) {
+    return;
+  }
+
+  pttHeldRef.current = true;
+  try {
+    suspendCapture();
+    setIsRecording(true);
+
+    if (agentSpeaking || isPlaying) {
+      handleInterrupt();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!pttHeldRef.current) return;
+    }
+
+    await startCapture();
+  } catch (err) {
+    console.error(err);
+    pttHeldRef.current = false;
+    setIsRecording(false);
+  }
+}, [
+  isVoiceActive,
+  pttMode,
+  loading,
+  consentPending,
+  agentSpeaking,
+  isPlaying,
+  handleInterrupt,
+  suspendCapture,
+  startCapture,
+]);
+
+const endPttCapture = useCallback(() => {
+  if (!pttHeldRef.current) return;
+  pttHeldRef.current = false;
+
+  try {
+    stopCapture();
+  } catch (err) {
+    console.error(err);
+  }
+  setIsRecording(false);
+}, [stopCapture]);
+
+useEffect(() => {
+  if (mode !== "voice" || !isVoiceActive || !pttMode) return;
+
+  const isEditableTarget = (target) => {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return (
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      target.isContentEditable
+    );
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.code !== "Space") return;
+    if (isEditableTarget(event.target)) return;
+    if (showModeWarning || showDisconnectWarning || Boolean(voiceNotice)) return;
+
+    event.preventDefault();
+    if (event.repeat) return;
+
+    void beginPttCapture();
+  };
+
+  const handleKeyUp = (event) => {
+    if (event.code !== "Space") return;
+    if (isEditableTarget(event.target)) return;
+
+    event.preventDefault();
+    endPttCapture();
+  };
+
+  const handleWindowBlur = () => {
+    endPttCapture();
+  };
+
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", handleKeyUp);
+  window.addEventListener("blur", handleWindowBlur);
+
+  return () => {
+    window.removeEventListener("keydown", handleKeyDown);
+    window.removeEventListener("keyup", handleKeyUp);
+    window.removeEventListener("blur", handleWindowBlur);
+  };
+}, [
+  mode,
+  isVoiceActive,
+  pttMode,
+  showModeWarning,
+  showDisconnectWarning,
+  voiceNotice,
+  beginPttCapture,
+  endPttCapture,
+]);
 
   const listeningBlocked = loading || agentSpeaking || isPlaying;
   const listeningStatusText = loading
@@ -1009,6 +1113,7 @@ function ChatExperience({
 
   useEffect(() => {
     if (!isVoiceActive) {
+      pttHeldRef.current = false;
       setIsRecording(false); // always start each new session muted/idle
     }
   }, [isVoiceActive]);
@@ -1924,72 +2029,24 @@ function ChatExperience({
                                 type="button"
                                 onClick={handleMicClick}
                                 disabled={loading || !isVoiceActive || consentPending}
-                                onMouseDown={async (e) => {
+                                onMouseDown={(e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode || loading || consentPending) return;
-                                  try {
-                                    suspendCapture();
-                                    setIsRecording(true);
-                                    if (loading) return;
-                                    if (agentSpeaking || isPlaying) {
-                                      handleInterrupt();
-                                      await new Promise((resolve) =>
-                                        setTimeout(resolve, 1000),
-                                      );
-                                    }
-                                    await startCapture();
-                                  } catch (err) {
-                                    console.error(err);
-                                    setIsRecording(false);
-                                  }
+                                  void beginPttCapture();
                                 }}
-                                onMouseUp={async (e) => {
+                                onMouseUp={(e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode) return;
-                                  try {
-                                    stopCapture();
-                                  } catch (err) {
-                                    console.error(err);
-                                  }
-                                  setIsRecording(false);
+                                  endPttCapture();
                                 }}
-                                onMouseLeave={async (e) => {
-                                  if (!isVoiceActive || !pttMode) return;
-                                  try {
-                                    stopCapture();
-                                  } catch (err) {
-                                    console.error(err);
-                                  }
-                                  setIsRecording(false);
+                                onMouseLeave={() => {
+                                  endPttCapture();
                                 }}
-                                onTouchStart={async (e) => {
+                                onTouchStart={(e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode || loading || consentPending) return;
-                                  try {
-                                    suspendCapture();
-                                    setIsRecording(true);
-                                    if (loading) return;
-                                    if (agentSpeaking || isPlaying) {
-                                      handleInterrupt();
-                                      await new Promise((resolve) =>
-                                        setTimeout(resolve, 1000),
-                                      );
-                                    }
-                                    await startCapture();
-                                  } catch (err) {
-                                    console.error(err);
-                                    setIsRecording(false);
-                                  }
+                                  void beginPttCapture();
                                 }}
-                                onTouchEnd={async (e) => {
+                                onTouchEnd={(e) => {
                                   e.preventDefault();
-                                  if (!isVoiceActive || !pttMode) return;
-                                  try {
-                                    stopCapture();
-                                  } catch (err) {
-                                    console.error(err);
-                                  }
-                                  setIsRecording(false);
+                                  endPttCapture();
                                 }}
                                 title={
                                 consentPending
