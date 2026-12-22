@@ -398,6 +398,10 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, onCons
           <ChatConsentFlow
             missingTools={item.missingTools || []}
             initialLink={item.link || ""}
+            subtitleKey={mode === "voice"
+              ? "consent.voice_in_chat_consent_card_sub_title"
+              : "consent.in_chat_consent_card_sub_title"}
+            subtitleLanguage={mode === "voice" ? item.response_language : undefined}
             onComplete={() => {
               onConsentComplete?.();
             }}
@@ -549,10 +553,17 @@ function ChatExperience({
 
   const addMessage = useCallback((message, sender = "ai", meta = {}) => {
     const streaming = Boolean(meta.streaming);
+    if (sender === "user" && meta.voice_input) {
+      pendingQueryRef.current = String(message || "").trim();
+    }
     if (sender === "ai" && !streaming) {
       const hasMissingTools =
         Array.isArray(meta.missingTools) && meta.missingTools.length > 0;
-      setConsentPending(Boolean(meta.consentRequired) && hasMissingTools);
+      const needsConsent = Boolean(meta.consentRequired) && hasMissingTools;
+      setConsentPending(needsConsent);
+      if (!needsConsent) {
+        pendingQueryRef.current = "";
+      }
     }
 
     setMessages((previous) => {
@@ -790,6 +801,7 @@ function ChatExperience({
     notifyPlaybackStarted,
     notifyPlaybackEnded,
     setAgentSpeakingGate,
+    sendTextInput: sendVoiceTextInput,
   } = useVoiceAgent(
     addMessage,
     setLoading,
@@ -858,6 +870,10 @@ function ChatExperience({
 
     if (mode === "voice") {
       pendingVoiceStartRef.current = false;
+      const queryToRetry = pendingQueryRef.current?.trim();
+      if (queryToRetry && sendVoiceTextInput(queryToRetry)) {
+        setLoading(true);
+      }
       return;
     }
 
@@ -870,9 +886,7 @@ function ChatExperience({
 
     const queryToRetry = pendingQueryRef.current?.trim();
     if (!queryToRetry || loading) return;
-    pendingQueryRef.current = "";
 
-    // Show the user query again in the chat window before sending to the agent
     addMessage(queryToRetry, "user");
     void sendTextMessage(queryToRetry, sessionId, { reSubmit: true });
   }, [
@@ -881,6 +895,7 @@ function ChatExperience({
     mode,
     onNewChat,
     sendTextMessage,
+    sendVoiceTextInput,
     sessionId,
     startVoiceSession,
   ]);
@@ -1166,8 +1181,8 @@ function ChatExperience({
     addMessage(nextText, "user");
 
     try {
-      // const conversationId = sessionId || await onNewChat();
-      const conversationId = "1234123443ed"
+      const conversationId = sessionId || await onNewChat();
+      // const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -1203,8 +1218,8 @@ function ChatExperience({
       addMessage(inquiry, "user");
 
       try {
-        // const conversationId = sessionId || await onNewChat();
-        const conversationId = "1234123443ed"
+        const conversationId = sessionId || await onNewChat();
+        // const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }

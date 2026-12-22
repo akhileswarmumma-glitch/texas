@@ -1131,6 +1131,7 @@ const useVoiceAgent = (
                     'user',
                     {
                       message_id: messageId,
+                      voice_input: true,
                     }
                   );
 
@@ -1186,8 +1187,7 @@ const useVoiceAgent = (
 
                 if (typeof callbackRef.current === 'function') {
                   callbackRef.current(
-                    data.text ||
-                      'Please provide consent to access the tools.',
+                    '',
                     'ai',
                     {
                       streaming: false,
@@ -1598,6 +1598,22 @@ const useVoiceAgent = (
     agentSpeakingRef.current = value;
   }, []);
 
+  const sendTextInput = useCallback((text) => {
+    const socket = wsRef.current;
+    const message = String(text || '').trim();
+    if (!message || !socket || socket.readyState !== WebSocket.OPEN) {
+      console.warn('[Voice WS] Cannot resubmit text input: socket is not open');
+      return false;
+    }
+
+    socket.send(JSON.stringify({
+      type: 'text_input',
+      text: message,
+      language: responseLanguageRef.current || languageRef.current || 'en',
+    }));
+    return true;
+  }, []);
+
   return {
     isVoiceActive,
     setIsVoiceActive,
@@ -1616,6 +1632,7 @@ const useVoiceAgent = (
     notifyPlaybackStarted,
     notifyPlaybackEnded,
     setAgentSpeakingGate,
+    sendTextInput,
   };
 };
 

@@ -128,6 +128,7 @@
     "card_title": "Connecting your services",
     "all_completed" : "All set! Access granted to all services.",
     "in_chat_consent_card_sub_title": "To continue, please allow Roadie Ranger to securely access a few organization-approved services",
+    "voice_in_chat_consent_card_sub_title": "To continue, please allow access to the service below. Once completed, I'll automatically verify your access and proceed with your request.",
     "card_subtitle" : "Allow Roadie Ranger to securely access your organization's approved services.",
     "roadie_name": "Roadie",
     "user_menu": "User menu",

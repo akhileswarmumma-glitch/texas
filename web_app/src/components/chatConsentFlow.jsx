@@ -20,7 +20,9 @@ const ALL_TOOLS = [
 ];
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
-const CONSENT_API = "http://127.0.0.1:8000/get_consent";
+const CONSENT_API = API_BASE
+  ? `${API_BASE}/api/consent/verify-direct`
+  : "/api/consent/verify-direct";
 
 const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   /\/+$/,
@@ -50,9 +52,14 @@ const Spinner = () => (
 const ChatConsentFlow = ({
   missingTools = [],
   initialLink = "",
+  subtitleKey = "consent.in_chat_consent_card_sub_title",
+  subtitleLanguage,
   onComplete,
 }) => {
   const { t, i18n } = useTranslation();
+  const subtitleT = subtitleLanguage
+    ? i18n.getFixedT(subtitleLanguage)
+    : t;
   const { handleLogout } = useUser();
 
   const tools = useMemo(() => {
@@ -318,7 +325,7 @@ const ChatConsentFlow = ({
           })}
         </h6> */}
         <p className="mt-1.5 text-xs text-[var(--text-body)] leading-snug">
-          {t("consent.in_chat_consent_card_sub_title", {
+          {subtitleT(subtitleKey, {
             defaultValue:
               "Authorize Roadie Ranger to access these services on your behalf.",
           })}

@@ -127,6 +127,7 @@
     "hero_subtitle": "Roadie Ranger necesita tu permiso para acceder, en tu nombre, a algunos servicios aprobados por la organización. Revisaremos los permisos que ya tienes y solo te pediremos que apruebes los que faltan.",
     "card_title": "Conectando tus servicios",
     "in_chat_consent_card_sub_title": "Para continuar, permite que Roadie Ranger acceda de forma segura a algunos servicios aprobados por la organización.",
+    "voice_in_chat_consent_card_sub_title": "Para continuar, permite el acceso al servicio que aparece a continuación. Cuando termines, verificaré automáticamente tu acceso y continuaré con tu solicitud.",
     "card_subtitle" : "Permite que Roadie Ranger acceda de forma segura a los servicios aprobados de tu organización.",
     "roadie_name": "Roadie",
     "all_completed" : "¡Todo listo! Acceso concedido a todos los servicios.",
