@@ -856,6 +856,11 @@ function ChatExperience({
   const handleConsentCompleted = useCallback(async () => {
     setConsentPending(false);
 
+    if (mode === "voice") {
+      pendingVoiceStartRef.current = false;
+      return;
+    }
+
     if (pendingVoiceStartRef.current) {
       pendingVoiceStartRef.current = false;
       const nextSessionId = await onNewChat();
@@ -873,6 +878,7 @@ function ChatExperience({
   }, [
     addMessage,
     loading,
+    mode,
     onNewChat,
     sendTextMessage,
     sessionId,
@@ -1160,8 +1166,8 @@ function ChatExperience({
     addMessage(nextText, "user");
 
     try {
-      const conversationId = sessionId || await onNewChat();
-      // const conversationId = "1234123443ed"
+      // const conversationId = sessionId || await onNewChat();
+      const conversationId = "1234123443ed"
       if (!conversationId) {
         throw new Error("Conversation could not be initialized.");
       }
@@ -1197,8 +1203,8 @@ function ChatExperience({
       addMessage(inquiry, "user");
 
       try {
-        const conversationId = sessionId || await onNewChat();
-        // const conversationId = "1234123443ed"
+        // const conversationId = sessionId || await onNewChat();
+        const conversationId = "1234123443ed"
         if (!conversationId) {
           throw new Error("Conversation could not be initialized.");
         }

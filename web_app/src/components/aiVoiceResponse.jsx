@@ -1180,6 +1180,10 @@ const useVoiceAgent = (
                 captureResponseId(data);
                 setLoading?.(false);
 
+                const missingTools = Array.isArray(data.missing_tools)
+                  ? data.missing_tools
+                  : [];
+
                 if (typeof callbackRef.current === 'function') {
                   callbackRef.current(
                     data.text ||
@@ -1189,6 +1193,9 @@ const useVoiceAgent = (
                       streaming: false,
                       link: data.link || '',
                       consentRequired: true,
+                      missingTools,
+                      cache_hit: cacheHitRef.current,
+                      response_language: responseLanguageRef.current,
                     }
                   );
                 }

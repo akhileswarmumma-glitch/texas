@@ -20,9 +20,7 @@ const ALL_TOOLS = [
 ];
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
-const CONSENT_API = API_BASE
-  ? `${API_BASE}/get_consent`
-  : "http://127.0.0.1:8000/get_consent";
+const CONSENT_API = "http://127.0.0.1:8000/get_consent";
 
 const PROJECT_ENDPOINT = (import.meta.env.VITE_PROJECT_ENDPOINT || "").replace(
   /\/+$/,
