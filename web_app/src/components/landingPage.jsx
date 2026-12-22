@@ -1002,6 +1002,17 @@ function ChatExperience({
     setIsRecording(false);
   }, [stopCapture]);
 
+  const resetMicForNewVoiceSession = useCallback(() => {
+    pttHeldRef.current = false;
+    setConsentPending(false);
+    setIsRecording(false);
+    try {
+      stopCapture();
+    } catch (err) {
+      console.warn("Failed to reset microphone for new voice session:", err);
+    }
+  }, [stopCapture]);
+
   useEffect(() => {
     if (mode !== "voice" || !isVoiceActive || !pttMode) return;
 
@@ -1307,12 +1318,13 @@ function ChatExperience({
 
     if (nextMode === "voice") {
       try {
+        resetMicForNewVoiceSession();
         await startVoiceChat();
       } catch (err) {
         console.error("Auto-connect failed:", err);
       }
     }
-  }, [isVoiceActive, onNewChat, pendingMode, startVoiceChat, stopVoiceSession]);
+  }, [isVoiceActive, onNewChat, pendingMode, resetMicForNewVoiceSession, startVoiceChat, stopVoiceSession]);
 
   const togglePttMode = useCallback(() => {
     setPttMode((prev) => {
@@ -1374,11 +1386,9 @@ function ChatExperience({
 
   const handleDisconnect = useCallback(async () => {
     stopTextStream?.();
-    pendingVoiceStartRef.current = false;
     setLoading(false);
     setMessages([]);
     setDraft("");
-    setIsRecording(false);
     setIsPlaying(false);
     setAudioUrl(null);
     setAudioBlob(null);
@@ -1393,7 +1403,7 @@ function ChatExperience({
 
     await stopVoiceSession();
     await onNewChat();
-  }, [stopVoiceSession, onNewChat]);
+  }, [onNewChat, stopTextStream, stopVoiceSession]);
 
   const conversationStarted = messages.length > 0;
   const modeSelected = mode !== null;
@@ -1498,6 +1508,7 @@ function ChatExperience({
             // ------------------------------------------------
             // 3. Create fresh conversation
             // ------------------------------------------------
+            resetMicForNewVoiceSession();
             await startVoiceChat();
           } catch (err) {
             console.error("Failed to restart voice session:", err);
@@ -1592,6 +1603,7 @@ function ChatExperience({
             // 2. FULLY close the current voice session
             // ------------------------------------------------
             await stopVoiceSession();
+            resetMicForNewVoiceSession();
             await startVoiceChat();
           } catch (err) {
             console.error("Failed to restart voice session:", err);
@@ -1613,6 +1625,7 @@ function ChatExperience({
       stopVoiceSession,
       startVoiceSession,
       stopCapture,
+      resetMicForNewVoiceSession,
     ],
   );
 
@@ -1667,7 +1680,6 @@ function ChatExperience({
 
   const handleLogoClick = useCallback(async () => {
     stopTextStream?.();
-    pendingVoiceStartRef.current = false;
     setLoading(false);
 
     // Prevent the isVoiceActive effect from also creating another conversation.
@@ -1689,7 +1701,7 @@ function ChatExperience({
 
     // Create exactly one fresh conversation
     await onNewChat();
-  }, [isVoiceActive, onNewChat, stopVoiceMode]);
+  }, [isVoiceActive, onNewChat, stopTextStream, stopVoiceMode]);
 
   const handleSessionIdCopy = useCallback(async () => {
     if (!sessionId) return;
