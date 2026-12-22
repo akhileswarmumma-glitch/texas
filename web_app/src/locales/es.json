@@ -16,7 +16,7 @@
     "prompt_cta": "Solo dime qué necesitas."
   },
   "chat": {
-    "placeholder": "Escribe un mensaje...",
+    "placeholder": "Escribe una pregunta o selecciona una de las más populares...",
     "quick_inquiries_title": "Preguntas frecuentes",
     "copy": "Copiar",
     "copied": "Copiado",
@@ -26,17 +26,53 @@
     "yes": "Sí",
     "no": "No",
     "summarize": "Resumir",
-    "yes_action": "Sí. Estoy satisfecho con la respuesta.",
-    "no_action": "No. No estoy satisfecho con la respuesta.",
+    "yes_action": "Sí",
+    "no_action": "No",
     "summarize_action": "Resume la respuesta.",
     "thinking": "Roadie Ranger está pensando...",
-    "error_start": "No se pudo iniciar la conversación. Por favor, inténtalo de nuevo."
+    "error_start": "No se pudo iniciar la conversación. Por favor, inténtalo de nuevo.",
+    "actions": {
+      "replay_from_start": "Reproducir desde el inicio",
+      "go_home": "Ir al inicio",
+      "copy_conversation_id": "Copiar ID de conversación",
+      "start_new_chat": "Iniciar un nuevo chat",
+      "start_voice_chat": "Iniciar chat de voz",
+      "send_message": "Enviar mensaje",
+      "pause_response": "Pausar respuesta",
+      "play_response": "Reproducir respuesta",
+      "maximize": "Maximizar chat",
+      "restore_size": "Restaurar tamaño"
+    },
+    "accessibility": {
+      "conversation_id": "ID de conversación: {{id}}",
+      "conversation_id_copied": "ID de conversación copiado",
+      "copy_response": "Copiar respuesta",
+      "response_copied": "Respuesta copiada"
+    },
+    "tooltips": {
+      "text_unavailable_during_voice": "Finaliza la llamada de voz o crea un nuevo chat para acceder al agente de texto",
+      "waiting_for_response": "Esperando la respuesta del agente...",
+      "start_text_chat": "Iniciar chat de texto"
+    }
   },
   "voice": {
     "listening_paused": "Escucha pausada mientras Roadie Ranger piensa",
     "hold_to_talk": "Mantén presionado para hablar",
     "click_to_mute": "Haz clic para silenciar",
     "click_to_unmute": "Haz clic para activar el micrófono",
+    "actions": {
+      "complete_consent_to_enable_microphone": "Completa el consentimiento para habilitar el micrófono",
+      "connect_first_to_speak": "Conéctate primero para hablar",
+      "hold_to_speak": "Mantén presionado para hablar",
+      "click_to_mute_microphone": "Haz clic para silenciar el micrófono",
+      "click_to_unmute_microphone": "Haz clic para activar el micrófono",
+      "close_chat": "Cerrar chat de voz"
+    },
+    "tooltips": {
+      "unavailable_during_text": "Crea un nuevo chat para acceder a la llamada de voz",
+      "stop_call": "Detener llamada de voz",
+      "start_call": "Iniciar llamada de voz"
+    },
     "headphone_tip": "En escritorio: mantén presionada la BARRA ESPACIADORA para hablar y suéltala para silenciar.",
     "desktop_tip_prefix": "En escritorio: mantén presionada",
     "spacebar_key": "LA BARRA ESPACIADORA",

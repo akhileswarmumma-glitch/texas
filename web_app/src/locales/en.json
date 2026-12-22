@@ -16,7 +16,7 @@
     "prompt_cta": "Just let me know what you need."
   },
   "chat": {
-    "placeholder": "Write a message...",
+    "placeholder": "Type a question or select a popular one...",
     "quick_inquiries_title": "FAQ's",
     "copy": "Copy",
     "copied": "Copied",
@@ -26,17 +26,53 @@
     "yes": "Yes",
     "no": "No",
     "summarize": "Summarize",
-    "yes_action": "Yes. I am satisfied with the response.",
-    "no_action": "No. I am not satisfied with the response.",
+    "yes_action": "Yes",
+    "no_action": "No",
     "summarize_action": "Summarize the response.",
     "thinking": "Roadie Ranger is thinking...",
-    "error_start": "Unable to start the conversation. Please try again."
+    "error_start": "Unable to start the conversation. Please try again.",
+    "actions": {
+      "replay_from_start": "Replay from start",
+      "go_home": "Go to home",
+      "copy_conversation_id": "Copy conversation ID",
+      "start_new_chat": "Start a new chat",
+      "start_voice_chat": "Start voice chat",
+      "send_message": "Send message",
+      "pause_response": "Pause response",
+      "play_response": "Play response",
+      "maximize": "Maximize chat",
+      "restore_size": "Restore size"
+    },
+    "accessibility": {
+      "conversation_id": "Conversation ID: {{id}}",
+      "conversation_id_copied": "Conversation ID copied",
+      "copy_response": "Copy response",
+      "response_copied": "Copied response"
+    },
+    "tooltips": {
+      "text_unavailable_during_voice": "Stop the voice call or create a new chat to access the text agent",
+      "waiting_for_response": "Waiting for agent response...",
+      "start_text_chat": "Start text chat"
+    }
   },
   "voice": {
     "listening_paused": "Listening paused while Roadie Ranger thinks",
     "hold_to_talk": "Hold to talk",
     "click_to_mute": "Click to mute",
     "click_to_unmute": "Click to unmute",
+    "actions": {
+      "complete_consent_to_enable_microphone": "Complete consent to enable microphone",
+      "connect_first_to_speak": "Connect first to speak",
+      "hold_to_speak": "Hold to speak",
+      "click_to_mute_microphone": "Click to mute microphone",
+      "click_to_unmute_microphone": "Click to unmute microphone",
+      "close_chat": "Close voice chat"
+    },
+    "tooltips": {
+      "unavailable_during_text": "Create a new chat to access the voice call",
+      "stop_call": "Stop Voice Call",
+      "start_call": "Start Voice Call"
+    },
     "headphone_tip": "Desktop: Hold SPACEBAR to talk, release to mute.",
     "desktop_tip_prefix": "Desktop: Hold",
     "spacebar_key": "SPACEBAR",

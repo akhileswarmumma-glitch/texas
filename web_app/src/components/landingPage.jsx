@@ -47,6 +47,7 @@ function CurrentResponsePlayer({
   onSeek,
   onReplay,
 }) {
+  const { t } = useTranslation();
   const barRef = useRef(null);
   const progress = audioDuration
     ? Math.min(1, audioCurrentTime / audioDuration)
@@ -72,7 +73,7 @@ function CurrentResponsePlayer({
             <button
               type="button"
               onClick={onReplay}
-              aria-label="Replay from start"
+              aria-label={t("chat.actions.replay_from_start")}
               className="flex-shrink-0 w-8 h-8 cursor-pointer rounded-full grid place-items-center border"
               style={{
                 background: "var(--primary-bg)",
@@ -334,8 +335,8 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, onCons
               <button
                 type="button"
                 onClick={handleCopy}
-                title={copied ? "Copied!" : "Copy response"}
-                aria-label={copied ? "Copied response" : "Copy response"}
+                title={copied ? t("chat.copied") : t("chat.accessibility.copy_response")}
+                aria-label={copied ? t("chat.accessibility.response_copied") : t("chat.accessibility.copy_response")}
                 className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[var(--maroon-primary)] hover:bg-black/5 transition-colors cursor-pointer"
               >
                 {copied ? (
@@ -408,7 +409,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, onCons
               type="button"
               disabled={disabled || mode === "voice"}
               onClick={() => onAction?.(actionT("chat.yes_action"), isCacheHit)}
-              className="rounded-lg text-[var(--success-default)] bg-white px-3 py-1.5 text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50"
+              className={`rounded-lg text-[var(--success-default)] bg-white px-3 py-1.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 ${mode === "voice" ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
             >
               {mode === "voice" ? `“${actionT("chat.yes")}”` : actionT("chat.yes")}
             </button>
@@ -416,7 +417,7 @@ const MessageBubble = memo(function MessageBubble({ item, mode, onAction, onCons
               type="button"
               disabled={disabled || mode === "voice"}
               onClick={() => onAction?.(actionT("chat.no_action"), isCacheHit)}
-              className="rounded-lg text-[var(--danger-default)] bg-white px-3 py-1.5 text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50"
+              className={`rounded-lg text-[var(--danger-default)] bg-white px-3 py-1.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 ${mode === "voice" ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
             >
               {mode === "voice" ? `“${actionT("chat.no")}”` : actionT("chat.no")}
             </button>
@@ -627,6 +628,7 @@ function ChatExperience({
   }, [onLogout]);
 
 
+  /*
   const checkVoiceConsent = useCallback(async () => {
     const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
     const consentApi = apiBase
@@ -679,6 +681,7 @@ function ChatExperience({
 
     return { unauthorized: false, missingTools, initialLink };
   }, [handleLogout, selectedLanguage]);
+  */
 
   const {
     sendMessage: sendTextMessage,
@@ -801,8 +804,10 @@ function ChatExperience({
   );
 
   const startVoiceChat = useCallback(async () => {
-    setLoading(true);
+    // setLoading(true);
     try {
+      /*
+      // Consent pre-check is intentionally skipped for voice mode.
       const { unauthorized, missingTools, initialLink } =
         await checkVoiceConsent();
 
@@ -831,16 +836,17 @@ function ChatExperience({
 
       pendingVoiceStartRef.current = false;
       setLoading(false);
+      */
+
       const nextSessionId = await onNewChat();
       await startVoiceSession({ sessionId: nextSessionId || sessionId });
     } catch (error) {
-      console.error("Voice consent pre-check failed:", error);
+      console.error("Failed to start voice chat:", error);
       setLoading(false);
       addMessage(t("chat.error_start"), "ai", { error: true });
     }
   }, [
     addMessage,
-    checkVoiceConsent,
     onNewChat,
     sessionId,
     startVoiceSession,
@@ -1686,7 +1692,7 @@ function ChatExperience({
               alt="Texas Roadhouse Home"
               className="h-full w-auto object-contain cursor-pointer"
               role="button"
-              aria-label="Go to home"
+              aria-label={t("chat.actions.go_home")}
               onClick={() => {
                 // Reset UI to home state and start a fresh chat
                 void handleLogoClick();
@@ -1708,7 +1714,7 @@ function ChatExperience({
               <div
                 className="mt-0.5 flex min-w-0 items-center gap-1 text-[8px] leading-none text-white/75 sm:max-w-[520px] sm:text-[9px]"
                 title={sessionId}
-                aria-label={`Conversation ID: ${sessionId}`}
+                aria-label={t("chat.accessibility.conversation_id", { id: sessionId })}
               >
                 <span className="shrink-0 font-semibold text-white/90">
                   ID:
@@ -1731,8 +1737,8 @@ function ChatExperience({
                 <button
                   type="button"
                   onClick={() => void handleSessionIdCopy()}
-                  title={sessionIdCopied ? "Copied!" : "Copy conversation ID"}
-                  aria-label={sessionIdCopied ? "Conversation ID copied" : "Copy conversation ID"}
+                  title={sessionIdCopied ? t("chat.copied") : t("chat.actions.copy_conversation_id")}
+                  aria-label={sessionIdCopied ? t("chat.accessibility.conversation_id_copied") : t("chat.actions.copy_conversation_id")}
                   className="ml-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
                 >
                   {sessionIdCopied ? <FiCheck size={11} /> : <FiCopy size={11} />}
@@ -1748,7 +1754,7 @@ function ChatExperience({
               {/* Text Chat */}
               <button
                 type="button"
-                title="Start a new chat"
+                title={t("chat.actions.start_new_chat")}
                 onClick={() => void handleLogoClick()}
                 className={`inline-flex gap-2 cursor-pointer items-center justify-center rounded-full border px-2.5 py-1.5 text-[10px] font-bold sm:px-3 sm:text-xs ${mode === "text"
                     ? "border-[var(--primary-default)] bg-[var(--primary-default)] text-white"
@@ -1763,7 +1769,7 @@ function ChatExperience({
               {/* Voice Chat */}
               {/* <button
                 type="button"
-                title="Start a new voice chat"
+                title={t("chat.actions.start_voice_chat")}
                 onClick={() => handleModeSelection("voice")}
                 className={`inline-flex gap-2 cursor-pointer items-center justify-center rounded-full border px-2.5 py-1.5 text-[10px] font-bold sm:px-3 sm:text-xs ${
                   mode === "voice"
@@ -1969,10 +1975,10 @@ function ChatExperience({
                           <button
                             type="button"
                             disabled={loading}
-                            title="Start voice chat"
+                            title={t("chat.actions.start_voice_chat")}
                             onClick={() => handleModeSelection("voice")}
                             className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-default)] text-white transition-colors cursor-pointer disabled:opacity-50"
-                            aria-label="Start voice chat"
+                            aria-label={t("chat.actions.start_voice_chat")}
                           >
                             <svg
                               viewBox="0 0 32 32"
@@ -1996,7 +2002,7 @@ function ChatExperience({
                             onClick={() => void startLandingTextChat()
                             }
                             className="flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer bg-[var(--secondary-contrast)] text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
-                            aria-label="Send message"
+                            aria-label={t("chat.actions.send_message")}
                           >
                             <FiArrowUp className="text-lg" />
                           </button>
@@ -2026,8 +2032,8 @@ function ChatExperience({
                                 type="button"
                                 onClick={handlePlaybackToggle}
                                 disabled={!audioUrl}
-                                aria-label={isPlaying ? "Pause response" : "Play response"}
-                                title={isPlaying ? "Pause response" : "Play response"}
+                                aria-label={isPlaying ? t("chat.actions.pause_response") : t("chat.actions.play_response")}
+                                title={isPlaying ? t("chat.actions.pause_response") : t("chat.actions.play_response")}
                                 className="flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-md disabled:cursor-not-allowed disabled:opacity-40"
                                 style={{ background: "var(--success-default)" }}
                               >
@@ -2058,27 +2064,27 @@ function ChatExperience({
                                 }}
                                 title={
                                   consentPending
-                                    ? "Complete consent to enable microphone"
+                                    ? t("voice.actions.complete_consent_to_enable_microphone")
                                     : listeningBlocked
                                       ? listeningStatusText
                                       : pttMode
-                                        ? "Hold to talk"
+                                        ? t("voice.hold_to_talk")
                                         : isRecording
-                                          ? "Click to mute"
-                                          : "Click to unmute"
+                                          ? t("voice.click_to_mute")
+                                          : t("voice.click_to_unmute")
                                 }
                                 aria-label={
                                   consentPending
-                                    ? "Complete consent to enable microphone"
+                                    ? t("voice.actions.complete_consent_to_enable_microphone")
                                     : !isVoiceActive
-                                      ? "Connect first to speak"
+                                      ? t("voice.actions.connect_first_to_speak")
                                       : listeningBlocked
                                         ? listeningStatusText
                                         : pttMode
-                                          ? "Hold to speak"
+                                          ? t("voice.actions.hold_to_speak")
                                           : isRecording
-                                            ? "Click to mute microphone"
-                                            : "Click to unmute microphone"
+                                            ? t("voice.actions.click_to_mute_microphone")
+                                            : t("voice.actions.click_to_unmute_microphone")
                                 }
                                 className={`h-11 w-11 cursor-pointer rounded-full grid place-items-center text-2xl shadow-md transition-colors ${isVoiceActive
                                     ? isRecording
@@ -2095,8 +2101,8 @@ function ChatExperience({
                               <button
                                 type="button"
                                 onClick={() => setShowDisconnectWarning(true)}
-                                aria-label="Close voice chat"
-                                title="Close voice chat"
+                                aria-label={t("voice.actions.close_chat")}
+                                title={t("voice.actions.close_chat")}
                                 className="flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-md transition-opacity hover:opacity-90"
                                 style={{ background: "var(--danger-default)" }}
                               >
@@ -2255,9 +2261,9 @@ function ChatExperience({
                     type="button"
                     disabled={loading}
                     onClick={() => handleModeSelection("voice")}
-                    title="Start voice chat"
+                    title={t("chat.actions.start_voice_chat")}
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-default)] text-white transition-colors cursor-pointer disabled:opacity-50"
-                    aria-label="Start voice chat"
+                    aria-label={t("chat.actions.start_voice_chat")}
                   >
                     <svg
                       viewBox="0 0 32 32"
@@ -2280,7 +2286,7 @@ function ChatExperience({
                     disabled={loading || isVoiceActive}
                     onClick={() => void startLandingTextChat()}
                     className="flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer bg-[var(--secondary-contrast)] text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
-                    aria-label="Send message"
+                    aria-label={t("chat.actions.send_message")}
                   >
                     <FiArrowUp className="text-lg" />
                   </button>
