@@ -1,0 +1,29 @@
+@router.post("/get_ticket_by_number")
+async def get_ticket_details_by_number(
+    request: GetTicketByNumber,
+    session: Optional[Any] = Depends(get_current_session),
+    logger=Depends(get_logger),
+):
+    if not session:
+        raise HTTPException(status_code=401, detail="Auth failed: no valid session")
+
+    ticket_number = getattr(request, "ticket_number", None) or "INC0073477"
+    logger.info("get_ticket_details_by_number: returning dummy data for %s", ticket_number)
+
+    return {
+        "ticket_number": ticket_number,
+        "status": "New",
+        "last_update": "11-05-2026 01:58:29 AM",
+        "short_description": "Created by Roadie Ranger Agent - Pulse app not working",
+        "priority": "5 - Planning",
+        "impact": "3 - Low",
+        "urgency": "3 - Low",
+        "severity": "3 - Low",
+        "assignment_group": "Roadie Support Tier 2",
+        "opened_by": "Akhileswar Mumma",
+        "caller": "Akhileswar Mumma",
+        "opened_at": "11-05-2026 01:58:29 AM",
+        "current_assignee": "Not yet assigned",
+        "has_resolution": False,
+        "child_incidents": 0,
+    }
