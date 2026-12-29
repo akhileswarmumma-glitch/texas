@@ -98,8 +98,7 @@
     { "text": "How do I change my preferred name?" },
     { "text": "How do I update my Social Security Number (SSN) in Workday?" },
     { "text": "How to reset my TXRHLive password?" },
-    { "text": "How to reset my Pulse app password?" },
-    { "text": "How to reset my .Net password?" }
+    { "text": "How to reset my Pulse app password?" }
   ],
   "login": {
     "hero_title": "Your Home for Support & Answers.",
@@ -126,7 +125,7 @@
     "hero_title": "One quick step before we get started.",
     "hero_subtitle": "Roadie Ranger needs your permission to access a few organization-approved services on your behalf. We'll check your existing permissions and only ask you to approve what's missing.",
     "card_title": "Connecting your services",
-    "all_completed" : "All set! Access granted to all services.",
+    "all_completed" : "All set! Access granted.",
     "in_chat_consent_card_sub_title": "To continue, please allow Roadie Ranger to securely access a few organization-approved services",
     "voice_in_chat_consent_card_sub_title": "To continue, please allow access to the service below. Once completed, I'll automatically verify your access and proceed with your request.",
     "card_subtitle" : "Allow Roadie Ranger to securely access your organization's approved services.",
