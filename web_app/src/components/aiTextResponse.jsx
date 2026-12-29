@@ -519,6 +519,42 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     setProgressLabel('');
   }, [setLoading]);
 
+  const updateConversationContext = useCallback((payload) => {
+    // A successful ticket lookup is served from the ticket API's result cache.
+    cacheHitRef.current = 'hit';
+
+    const candidates = [
+      payload,
+      payload?.response,
+      payload?.metadata,
+      payload?.data,
+    ].filter((value) => value && typeof value === 'object');
+    const getReturnedValue = (...keys) => {
+      for (const candidate of candidates) {
+        for (const key of keys) {
+          const value = candidate[key];
+          if (typeof value === 'string' && value.trim()) return value.trim();
+        }
+      }
+      return '';
+    };
+
+    const conversationId = getReturnedValue('conversation_id', 'conversationId');
+    const interactionId = getReturnedValue('interaction_id', 'interactionId');
+    const previousResponseId = getReturnedValue(
+      'previous_response_id',
+      'response_id',
+      'responseId',
+    );
+
+    if (conversationId) {
+      conversationIdRef.current = conversationId;
+      setSessionId(conversationId);
+    }
+    if (interactionId) interactionIdRef.current = interactionId;
+    if (previousResponseId) previousResponseIdRef.current = previousResponseId;
+  }, []);
+
   return {
     messages,
     currentDelta,
@@ -529,6 +565,10 @@ const useTextAgent = (onAgentMessage, setLoading, handleLogout, initialSessionId
     sessionId,
     isTextActive,
     setTextActive,
+    getConversationId: () => conversationIdRef.current || '',
+    getInteractionId: () => interactionIdRef.current || '',
+    getPreviousResponseId: () => previousResponseIdRef.current || '',
+    updateConversationContext,
     reconnect: connect,
     stop,
   };

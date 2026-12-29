@@ -28,6 +28,7 @@ import WarningPopUp from "./warningPopUp.jsx";
 import ChatConsentFlow from "./chatConsentFlow.jsx";
 import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
+import TicketLookupModal from "./getTicketByNumber.jsx"
 import { useTranslation } from "react-i18next";
 import { useUser } from "../context/UserContext.jsx";
 
@@ -628,6 +629,36 @@ function ChatExperience({
     });
   }, []);
 
+  const [showTicketModal, setShowTicketModal] = useState(false);
+  const [showUpdateTicketModal, setShowUpdateTicketModal] = useState(false);
+  const handleTicketSuccess = useCallback(
+    async (ticketNumber, agentResponse, userMessage, conversationId) => {
+      if (mode === null) {
+        setMode("text");
+        if (!sessionId && !conversationId) {
+          await onNewChat();
+        }
+      }
+      addMessage(userMessage || `Get ticket by number: ${ticketNumber}`, "user");
+      addMessage(agentResponse, "ai");
+    },
+    [addMessage, mode, onNewChat, sessionId],
+  );
+
+  const handleUpdateTicketSuccess = useCallback(
+    async (ticketNumber, comments, agentResponse) => {
+      if (mode === null) {
+        setMode("text");
+        if (!sessionId) {
+          await onNewChat();
+        }
+      }
+      addMessage(`Update ticket ${ticketNumber}: ${comments}`, "user");
+      addMessage(agentResponse, "ai");
+    },
+    [addMessage, mode, onNewChat, sessionId],
+  );
+
   const removeMessageById = useCallback((messageId) => {
     setMessages((previous) =>
       previous.filter((item) => item.message_id !== messageId),
@@ -697,6 +728,10 @@ function ChatExperience({
   const {
     sendMessage: sendTextMessage,
     sendButtonAction,
+    getConversationId: getTextConversationId,
+    getInteractionId: getTextInteractionId,
+    getPreviousResponseId: getTextPreviousResponseId,
+    updateConversationContext: updateTextConversationContext,
     progressLabel: textProgressLabel,
     stop: stopTextStream,
   } = useTextAgent(
@@ -705,6 +740,11 @@ function ChatExperience({
     handleLogout,
     sessionId,
     selectedLanguage,
+  );
+
+  const getTicketConversationId = useCallback(
+    async () => getTextConversationId() || sessionId || (await onNewChat()) || "",
+    [getTextConversationId, onNewChat, sessionId],
   );
 
 
@@ -1976,6 +2016,27 @@ function ChatExperience({
               //     : "sticky bottom-0 z-10 mt-auto w-full shrink-0 bg-[#faf5ea] pt-2 pb-0"
               // }
               >
+                {mode === "text" && (
+                  <div className="mb-2 ml-5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowTicketModal(true)}
+                      disabled={loading || isVoiceActive}
+                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                    >
+                      Status of Ticket
+                    </button>
+                    {/* <button
+                      type="button"
+                      onClick={() => setShowUpdateTicketModal(true)}
+                      disabled={loading || isVoiceActive}
+                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                    >
+                      {t("tickets.update_button")}
+                    </button> */}
+                  </div>
+                )}
+
                 <div className="flex items-end gap-2 sm:gap-3">
                   {mode === "text" && (
                     <div className="relative flex-1">
@@ -2388,6 +2449,24 @@ function ChatExperience({
           singleAction
           cancelLabel={t("warnings.dismiss")}
         />
+
+        <TicketLookupModal
+          isOpen={showTicketModal}
+          onClose={() => setShowTicketModal(false)}
+          onSuccess={handleTicketSuccess}
+          conversationId={getTextConversationId() || sessionId || ""}
+          getConversationId={getTextConversationId}
+          getInteractionId={getTextInteractionId}
+          getPreviousResponseId={getTextPreviousResponseId}
+          onResponseMetadata={updateTextConversationContext}
+        />
+{/* 
+        <UpdateTicketModal
+            isOpen={showUpdateTicketModal}
+            onClose={() => setShowUpdateTicketModal(false)}
+            onSuccess={handleUpdateTicketSuccess}
+          /> */}
+        
 
       </section>
 
