@@ -27,3 +27,75 @@ async def get_ticket_details_by_number(
         "has_resolution": False,
         "child_incidents": 0,
     }
+
+
+
+
+{
+  "incidents": [
+    {
+      "ticket_number": "INC0100001",
+      "ticket_type": "incident",
+      "short_description": "Outlook email application is not working",
+      "status": "New",
+      "created_at": "12-30-2026 09:15:22 AM"
+    },
+    {
+      "ticket_number": "INC0100002",
+      "ticket_type": "incident",
+      "short_description": "POS terminal is not printing receipts",
+      "status": "In Progress",
+      "created_at": "12-29-2026 04:42:10 PM"
+    },
+    {
+      "ticket_number": "INC0100003",
+      "ticket_type": "incident",
+      "short_description": "Unable to log in to Workday",
+      "status": "On Hold",
+      "created_at": "12-27-2026 11:05:48 AM"
+    }
+  ],
+  "requests": [
+    {
+      "ticket_number": "RITM0200001",
+      "ticket_type": "request",
+      "short_description": "Dell 27 Monitor - P2725H",
+      "status": "Open",
+      "stage": "Sourcing",
+      "request_number": "REQ0300001",
+      "opened_by": "Jane Doe",
+      "requested_for": "Jane Doe",
+      "created_at": "12-30-2026 08:30:00 AM"
+    },
+    {
+      "ticket_number": "RITM0200002",
+      "ticket_type": "request",
+      "short_description": "How do I access my paystub?",
+      "status": "Open",
+      "stage": "Fulfillment",
+      "request_number": "REQ0300002",
+      "opened_by": "John Smith",
+      "requested_for": "John Smith",
+      "created_at": "12-28-2026 02:18:35 PM"
+    },
+    {
+      "ticket_number": "RITM0200003",
+      "ticket_type": "request",
+      "short_description": "HP Chromebook for new hire",
+      "status": "Open",
+      "stage": "Waiting for Approval",
+      "request_number": "REQ0300003",
+      "opened_by": "Alex Johnson",
+      "requested_for": "100 DALLAS,TX",
+      "created_at": "12-26-2026 10:47:12 AM"
+    }
+  ],
+  "incidents_returned": 3,
+  "incidents_total_available": 3,
+  "incidents_truncated": false,
+  "requests_returned": 3,
+  "requests_total_available": 3,
+  "requests_truncated": false,
+  "interaction_id": "IMS0000001",
+  "previous_response_id": "resp_dummy_001"
+}
