@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { useUser } from "../context/UserContext.jsx";
+import { useTranslation } from "react-i18next";
 
-const formatTicketResponse = (data) => {
+const formatTicketResponse = (data, t) => {
   if (typeof data === "string") return data;
 
   const value = (key) => {
@@ -15,7 +16,7 @@ const formatTicketResponse = (data) => {
   const status = value("status");
   const state = value("state") || (
     status && data?.has_resolution === false
-      ? `${status} (no resolution or close notes yet)`
+      ? t("tickets.fields.no_resolution", { status })
       : status
   );
   const impactUrgencySeverity = ["impact", "urgency", "severity"]
@@ -24,21 +25,21 @@ const formatTicketResponse = (data) => {
     .join(" / ");
 
   const fields = [
-    ["Short Description", value("short_description") || value("ticket_description")],
-    ["Priority", value("priority")],
-    ["Impact/Urgency/Severity", impactUrgencySeverity],
-    ["Assignment Group", value("assignment_group")],
-    ["Opened By / Caller", [value("opened_by"), value("caller")].filter(Boolean).join(" / ")],
-    ["Opened At", value("opened_at")],
-    ["Current Assignee", value("current_assignee")],
-    ["State", state],
-    ["Child Incidents", value("child_incidents")],
+    [t("tickets.fields.short_description"), value("short_description") || value("ticket_description")],
+    [t("tickets.fields.priority"), value("priority")],
+    [t("tickets.fields.impact_urgency_severity"), impactUrgencySeverity],
+    [t("tickets.fields.assignment_group"), value("assignment_group")],
+    [t("tickets.fields.opened_by_caller"), [value("opened_by"), value("caller")].filter(Boolean).join(" / ")],
+    [t("tickets.fields.opened_at"), value("opened_at")],
+    [t("tickets.fields.current_assignee"), value("current_assignee")],
+    [t("tickets.fields.state"), state],
+    [t("tickets.fields.child_incidents"), value("child_incidents")],
   ].filter(([, fieldValue]) => fieldValue);
 
-  const lines = [`## Incident: ${ticketNumber}`];
-  if (status) lines.push(`**Status:** ${status}`);
+  const lines = [`## ${t("tickets.fields.incident", { ticketNumber })}`];
+  if (status) lines.push(`**${t("tickets.fields.status")}:** ${status}`);
   const lastUpdate = value("last_update") || value("lastUpdate");
-  if (lastUpdate) lines.push(`**Last Update:** ${lastUpdate}`);
+  if (lastUpdate) lines.push(`**${t("tickets.fields.last_update")}:** ${lastUpdate}`);
   if (fields.length) {
     lines.push("", ...fields.map(([label, fieldValue]) => `- **${label}:** ${fieldValue}`));
   }
@@ -56,15 +57,18 @@ export default function TicketLookupModal({
   getPreviousResponseId,
   onResponseMetadata,
 }) {
+  const { t } = useTranslation();
   const [ticketNumber, setTicketNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const { handleLogout } = useUser();
   const inputRef = useRef(null);
   const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
-  const TICKET_API = API_BASE
-    ? `${API_BASE}/ticket/get_ticket_by_number`
-    : "/ticket/get_ticket_by_number";
+//   const TICKET_API = API_BASE
+//     ? `${API_BASE}/ticket/get_ticket_by_number`
+//     : "/ticket/get_ticket_by_number";
+
+  const TICKET_API = "http://127.0.0.1:8000/get_ticket_by_number"
 
   useEffect(() => {
     if (isOpen) {
@@ -80,11 +84,11 @@ export default function TicketLookupModal({
     e.preventDefault();
     const trimmed = ticketNumber.trim();
     if (!trimmed) {
-      setError("Please enter a ticket number.");
+      setError(t("tickets.empty_ticket_number"));
       return;
     }
     if (!/^(?:RITM|INC)[A-Za-z0-9]+$/i.test(trimmed)) {
-      setError("Enter a valid ticket number starting with INC or RITM, with no spaces.");
+      setError(t("tickets.invalid_ticket_number"));
       return;
     }
 
@@ -92,7 +96,7 @@ export default function TicketLookupModal({
     setError("");
 
     try {
-      const userMessage = `Get ticket by number: ${trimmed}`;
+      const userMessage = t("tickets.lookup_user_message", { ticketNumber: trimmed });
       const requestConversationId =
         (await getConversationId?.()) || conversationId || "";
       const response = await fetch(TICKET_API, {
@@ -118,8 +122,8 @@ export default function TicketLookupModal({
       if (!response.ok) {
         const errMsg =
           typeof data === "object" && data !== null
-            ? data.detail || data.message || data.error || "Failed to fetch ticket."
-            : String(data || "Failed to fetch ticket.");
+            ? data.detail || data.message || data.error || t("tickets.fetch_failed")
+            : String(data || t("tickets.fetch_failed"));
         const err = new Error(errMsg);
         err.status = response.status;
         if (response.status === 401) {
@@ -138,7 +142,7 @@ export default function TicketLookupModal({
         typeof data === "object" && data !== null
           ? data.response || data.message || data.answer || data
           : data;
-      const formattedResponse = formatTicketResponse(responseData);
+      const formattedResponse = formatTicketResponse(responseData, t);
 
       onSuccess(trimmed, formattedResponse, userMessage, requestConversationId);
       onClose();
@@ -146,11 +150,11 @@ export default function TicketLookupModal({
       if (err.status === 401) {
         handleLogout();
       } else if (err.status === 403) {
-        setError(err.message || "Access denied to this ticket.");
+        setError(err.message || t("tickets.access_denied_lookup"));
       } else if (err.status === 404) {
-        setError(err.message || "Ticket not found.");
+        setError(err.message || t("tickets.not_found"));
       } else {
-        setError(err.message || "Unable to fetch ticket details.");
+        setError(err.message || t("tickets.fetch_unavailable"));
       }
     } finally {
       setSubmitting(false);
@@ -168,7 +172,7 @@ export default function TicketLookupModal({
       >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-extrabold text-[var(--maroon-primary)]">
-            Status of Ticket
+            {t("tickets.lookup_title")}
           </h3>
           <button
             type="button"
@@ -181,7 +185,7 @@ export default function TicketLookupModal({
           </button>
         </div>
         <p className="-mt-2 mb-4 text-sm text-[var(--text-muted)]">
-          Enter ticket number to view the details
+          {t("tickets.lookup_description")}
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -190,7 +194,7 @@ export default function TicketLookupModal({
               htmlFor="ticket-number-input"
               className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--secondary-contrast)]"
             >
-              Ticket Number <span className="text-[var(--danger-default)]">*</span>
+              {t("tickets.ticket_number")} <span className="text-[var(--danger-default)]">*</span>
             </label>
             <input
               ref={inputRef}
@@ -206,7 +210,7 @@ export default function TicketLookupModal({
                 setTicketNumber(e.target.value);
                 setError("");
               }}
-              placeholder="e.g. INC0012345 or RITM0012345"
+              placeholder={t("tickets.ticket_number_placeholder")}
               className="w-full rounded-xl border border-emerald-800 bg-[#f6f1e6] px-3.5 py-2.5 text-sm text-[var(--secondary-contrast)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-default)]"
             />
             {error && (
@@ -223,14 +227,14 @@ export default function TicketLookupModal({
               disabled={submitting}
               className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
             >
-              Cancel
+              {t("tickets.cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting || !ticketNumber.trim()}
               className="rounded-xl bg-[var(--maroon-primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Fetching..." : "Submit"}
+              {submitting ? t("tickets.fetching") : t("tickets.submit")}
             </button>
           </div>
         </form>

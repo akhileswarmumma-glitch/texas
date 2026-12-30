@@ -17,6 +17,9 @@ import {
   FiCopy,
   FiCheck,
   FiX,
+  FiSearch,
+  FiEdit3,
+  FiTag,
 } from "react-icons/fi";
 import ReactMarkdown from "react-markdown";
 import "./markdown.css";
@@ -29,6 +32,7 @@ import ChatConsentFlow from "./chatConsentFlow.jsx";
 import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
 import TicketLookupModal from "./getTicketByNumber.jsx"
+import UpdateTicketModal from "./updateTicket.jsx";
 import { useTranslation } from "react-i18next";
 import { useUser } from "../context/UserContext.jsx";
 
@@ -639,24 +643,31 @@ function ChatExperience({
           await onNewChat();
         }
       }
-      addMessage(userMessage || `Get ticket by number: ${ticketNumber}`, "user");
+      addMessage(
+        userMessage || t("tickets.lookup_user_message", { ticketNumber }),
+        "user",
+      );
       addMessage(agentResponse, "ai");
     },
-    [addMessage, mode, onNewChat, sessionId],
+    [addMessage, mode, onNewChat, sessionId, t],
   );
 
   const handleUpdateTicketSuccess = useCallback(
-    async (ticketNumber, comments, agentResponse) => {
+    async (ticketNumber, comments, confirmation, userMessage, conversationId) => {
       if (mode === null) {
         setMode("text");
-        if (!sessionId) {
+        if (!sessionId && !conversationId) {
           await onNewChat();
         }
       }
-      addMessage(`Update ticket ${ticketNumber}: ${comments}`, "user");
-      addMessage(agentResponse, "ai");
+      addMessage(
+        userMessage ||
+          t("tickets.update_user_message", { ticketNumber, comments }),
+        "user",
+      );
+      addMessage(confirmation, "ai");
     },
-    [addMessage, mode, onNewChat, sessionId],
+    [addMessage, mode, onNewChat, sessionId, t],
   );
 
   const removeMessageById = useCallback((messageId) => {
@@ -2017,23 +2028,33 @@ function ChatExperience({
               // }
               >
                 {mode === "text" && (
-                  <div className="mb-2 ml-5 flex flex-wrap items-center gap-2">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowTicketModal(true)}
                       disabled={loading || isVoiceActive}
-                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-10 w-fit cursor-pointer max-w-full items-center gap-2 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Status of Ticket
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/20">
+                        <FiSearch className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-xs font-extrabold">
+                        {t("tickets.status_action")}
+                      </span>
                     </button>
-                    {/* <button
+                    <button
                       type="button"
                       onClick={() => setShowUpdateTicketModal(true)}
                       disabled={loading || isVoiceActive}
-                      className="rounded-full border border-[var(--primary-default)] bg-[var(--primary-contrast)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--secondary-contrast)] transition hover:opacity-95 cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-10 w-fit max-w-full cursor-pointer items-center gap-2 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {t("tickets.update_button")}
-                    </button> */}
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/20">
+                        <FiEdit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-xs font-extrabold">
+                        {t("tickets.update_action")}
+                      </span>
+                    </button>
                   </div>
                 )}
 
@@ -2388,7 +2409,58 @@ function ChatExperience({
               </div>
             </div>
 
-            <section className="mt-6">
+            <section className="mt-3" aria-labelledby="my-tickets-heading">
+              <div
+                id="my-tickets-heading"
+                role="heading"
+                aria-level="2"
+                className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-[var(--maroon-primary)]"
+              >
+                <FiTag className="h-3 w-3" aria-hidden="true" />
+                    <span>{t("tickets.heading")}</span>
+              </div>
+              <div className="flex flex-wrap items-start gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTicketModal(true)}
+                  disabled={loading || isVoiceActive}
+                  className="group inline-flex cursor-pointer min-h-[60px] w-fit max-w-full items-center gap-2.5 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/20">
+                    <FiSearch className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-extrabold">{t("tickets.status_action")}</span>
+                    <span className="text-[11px] text-white/85">{t("tickets.status_subtitle")}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowUpdateTicketModal(true)}
+                  disabled={loading || isVoiceActive}
+                  className="group inline-flex cursor-pointer min-h-[60px] w-fit max-w-full items-center gap-2.5 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/20">
+                    <FiEdit3 className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-extrabold">{t("tickets.update_action")}</span>
+                    <span className="text-[11px] text-white/85">{t("tickets.update_subtitle")}</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <section className="mt-4" aria-labelledby="popular-questions-heading">
+              <div
+                id="popular-questions-heading"
+                role="heading"
+                aria-level="2"
+                className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-[var(--tertiary-tint)]"
+              >
+                <span aria-hidden="true">⚡</span>
+                <span>{t("tickets.popular_questions")}</span>
+              </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {(t("quick_inquiries", { returnObjects: true }) || []).map((inquiry) => (
                   <button
@@ -2460,12 +2532,16 @@ function ChatExperience({
           getPreviousResponseId={getTextPreviousResponseId}
           onResponseMetadata={updateTextConversationContext}
         />
-{/* 
         <UpdateTicketModal
-            isOpen={showUpdateTicketModal}
-            onClose={() => setShowUpdateTicketModal(false)}
-            onSuccess={handleUpdateTicketSuccess}
-          /> */}
+          isOpen={showUpdateTicketModal}
+          onClose={() => setShowUpdateTicketModal(false)}
+          onSuccess={handleUpdateTicketSuccess}
+          conversationId={getTextConversationId() || sessionId || ""}
+          getConversationId={getTicketConversationId}
+          getInteractionId={getTextInteractionId}
+          getPreviousResponseId={getTextPreviousResponseId}
+          onResponseMetadata={updateTextConversationContext}
+        />
         
 
       </section>
