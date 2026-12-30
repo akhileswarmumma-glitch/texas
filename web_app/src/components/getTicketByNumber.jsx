@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FiX } from "react-icons/fi";
+import { useUser } from "../context/UserContext.jsx";
 
 const formatTicketResponse = (data) => {
   if (typeof data === "string") return data;
@@ -58,7 +59,12 @@ export default function TicketLookupModal({
   const [ticketNumber, setTicketNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const { handleLogout } = useUser();
   const inputRef = useRef(null);
+  const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+  const TICKET_API = API_BASE
+    ? `${API_BASE}/ticket/get_ticket_by_number`
+    : "/ticket/get_ticket_by_number";
 
   useEffect(() => {
     if (isOpen) {
@@ -89,7 +95,7 @@ export default function TicketLookupModal({
       const userMessage = `Get ticket by number: ${trimmed}`;
       const requestConversationId =
         (await getConversationId?.()) || conversationId || "";
-      const response = await fetch("http://127.0.0.1:8000/get_ticket_by_number", {
+      const response = await fetch(TICKET_API, {
         method: "POST", // Change to "GET" with query param if your backend expects GET
         headers: {
           "Content-Type": "application/json",
@@ -114,7 +120,16 @@ export default function TicketLookupModal({
           typeof data === "object" && data !== null
             ? data.detail || data.message || data.error || "Failed to fetch ticket."
             : String(data || "Failed to fetch ticket.");
-        throw new Error(errMsg);
+        const err = new Error(errMsg);
+        err.status = response.status;
+        if (response.status === 401) {
+          await handleLogout();
+          return;
+        }
+        if (response.status === 403) {
+          throw new Error("Access denied");
+        }
+        throw err;
       }
 
       onResponseMetadata?.(data);
@@ -128,7 +143,15 @@ export default function TicketLookupModal({
       onSuccess(trimmed, formattedResponse, userMessage, requestConversationId);
       onClose();
     } catch (err) {
-      setError(err.message || "Unable to fetch ticket details.");
+      if (err.status === 401) {
+        handleLogout();
+      } else if (err.status === 403) {
+        setError(err.message || "Access denied to this ticket.");
+      } else if (err.status === 404) {
+        setError(err.message || "Ticket not found.");
+      } else {
+        setError(err.message || "Unable to fetch ticket details.");
+      }
     } finally {
       setSubmitting(false);
     }
