@@ -890,12 +890,18 @@ function ChatExperience({
 
   const handleGetAllTickets = useCallback(async () => {
     if (loading || isVoiceActive) return;
+    const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+    const TICKET_API = API_BASE
+    ? `${API_BASE}/ticket/get_all_incidents`
+    : "/ticket/get_all_incidents";
+
+    // const TICKET_API = "http://127.0.0.1:8000/get_all_tickets"
 
     setLoading(true);
     const userMessage = t("tickets.all_user_message");
     try {
       const requestConversationId = await getTicketConversationId();
-      const response = await fetch("http://127.0.0.1:8000/get_all_tickets", {
+      const response = await fetch(TICKET_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
