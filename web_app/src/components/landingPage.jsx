@@ -33,6 +33,7 @@ import texasLogo from "../assets/texas-logo.png";
 import robotLogo from "../assets/robot-logo.png";
 import TicketLookupModal from "./getTicketByNumber.jsx"
 import UpdateTicketModal from "./updateTicket.jsx";
+import { formatAllTicketsResponse } from "./getAllTickets.jsx";
 import { useTranslation } from "react-i18next";
 import { useUser } from "../context/UserContext.jsx";
 
@@ -636,12 +637,9 @@ function ChatExperience({
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [showUpdateTicketModal, setShowUpdateTicketModal] = useState(false);
   const handleTicketSuccess = useCallback(
-    async (ticketNumber, agentResponse, userMessage, conversationId) => {
+    async (ticketNumber, agentResponse, userMessage) => {
       if (mode === null) {
         setMode("text");
-        if (!sessionId && !conversationId) {
-          await onNewChat();
-        }
       }
       addMessage(
         userMessage || t("tickets.lookup_user_message", { ticketNumber }),
@@ -649,16 +647,13 @@ function ChatExperience({
       );
       addMessage(agentResponse, "ai");
     },
-    [addMessage, mode, onNewChat, sessionId, t],
+    [addMessage, mode, t],
   );
 
   const handleUpdateTicketSuccess = useCallback(
-    async (ticketNumber, comments, confirmation, userMessage, conversationId) => {
+    async (ticketNumber, comments, confirmation, userMessage) => {
       if (mode === null) {
         setMode("text");
-        if (!sessionId && !conversationId) {
-          await onNewChat();
-        }
       }
       addMessage(
         userMessage ||
@@ -667,7 +662,7 @@ function ChatExperience({
       );
       addMessage(confirmation, "ai");
     },
-    [addMessage, mode, onNewChat, sessionId, t],
+    [addMessage, mode, t],
   );
 
   const removeMessageById = useCallback((messageId) => {
@@ -679,7 +674,6 @@ function ChatExperience({
   const handleLogout = useCallback(async () => {
     await onLogout();
   }, [onLogout]);
-
 
   /*
   const checkVoiceConsent = useCallback(async () => {
@@ -753,11 +747,39 @@ function ChatExperience({
     selectedLanguage,
   );
 
-  const getTicketConversationId = useCallback(
-    async () => getTextConversationId() || sessionId || (await onNewChat()) || "",
-    [getTextConversationId, onNewChat, sessionId],
-  );
+  const ticketConversationCreationRef = useRef(null);
+  const getTicketConversationId = useCallback(async () => {
+    const currentConversationId = getTextConversationId() || sessionId;
+    if (currentConversationId) return currentConversationId;
 
+    // Share an in-flight creation request so concurrent ticket actions cannot
+    // mint multiple conversation IDs.
+    if (ticketConversationCreationRef.current) {
+      return ticketConversationCreationRef.current;
+    }
+
+    const creationRequest = (async () => {
+      const createdConversationId = await onNewChat();
+      if (createdConversationId) {
+        // Immediately seed the text hook as well as the parent session state;
+        // the hook can then reuse this ID without requesting another one.
+        updateTextConversationContext({
+          conversation_id: createdConversationId,
+        });
+        return createdConversationId;
+      }
+      throw new Error(t("chat.error_start"));
+    })();
+
+    ticketConversationCreationRef.current = creationRequest;
+    try {
+      return await creationRequest;
+    } finally {
+      if (ticketConversationCreationRef.current === creationRequest) {
+        ticketConversationCreationRef.current = null;
+      }
+    }
+  }, [getTextConversationId, onNewChat, sessionId, t, updateTextConversationContext]);
 
   const audioRef = useRef(null);
   const suppressPauseNotifyRef = useRef(false);
@@ -865,6 +887,68 @@ function ChatExperience({
     sessionId,
     selectedLanguage,
   );
+
+  const handleGetAllTickets = useCallback(async () => {
+    if (loading || isVoiceActive) return;
+
+    setLoading(true);
+    const userMessage = t("tickets.all_user_message");
+    try {
+      const requestConversationId = await getTicketConversationId();
+      const response = await fetch("http://127.0.0.1:8000/get_all_tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          user_message: userMessage,
+          conversation_id: requestConversationId,
+          interaction_id: getTextInteractionId() || "",
+          previous_response_id: getTextPreviousResponseId() || "",
+        }),
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          await handleLogout();
+          return;
+        }
+        const message =
+          typeof data === "object" && data !== null
+            ? data.detail || data.message || data.error || t("tickets.all_failed")
+            : String(data || t("tickets.all_failed"));
+        throw new Error(
+          response.status === 403 ? t("tickets.access_denied_lookup") : message,
+        );
+      }
+
+      updateTextConversationContext(data);
+      if (mode === null) setMode("text");
+      addMessage(userMessage, "user");
+      addMessage(formatAllTicketsResponse(data, t), "ai");
+    } catch (requestError) {
+      addMessage(requestError.message || t("tickets.all_unavailable"), "ai", {
+        error: true,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    addMessage,
+    getTextInteractionId,
+    getTextPreviousResponseId,
+    getTicketConversationId,
+    handleLogout,
+    isVoiceActive,
+    loading,
+    mode,
+    t,
+    updateTextConversationContext,
+  ]);
 
   const startVoiceChat = useCallback(async () => {
     // setLoading(true);
@@ -2044,6 +2128,19 @@ function ChatExperience({
                     </button>
                     <button
                       type="button"
+                      onClick={() => void handleGetAllTickets()}
+                      disabled={loading || isVoiceActive}
+                      className="inline-flex min-h-10 w-fit max-w-full cursor-pointer items-center gap-2 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/20">
+                        <FiTag className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-xs font-extrabold">
+                        {t("tickets.all_action")}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setShowUpdateTicketModal(true)}
                       disabled={loading || isVoiceActive}
                       className="inline-flex min-h-10 w-fit max-w-full cursor-pointer items-center gap-2 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
@@ -2436,6 +2533,20 @@ function ChatExperience({
                 </button>
                 <button
                   type="button"
+                  onClick={() => void handleGetAllTickets()}
+                  disabled={loading || isVoiceActive}
+                  className="group inline-flex min-h-[60px] w-fit max-w-full items-center gap-2.5 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/20">
+                    <FiTag className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-extrabold">{t("tickets.all_action")}</span>
+                    <span className="text-[11px] text-white/85">{t("tickets.all_subtitle")}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowUpdateTicketModal(true)}
                   disabled={loading || isVoiceActive}
                   className="group inline-flex cursor-pointer min-h-[60px] w-fit max-w-full items-center gap-2.5 rounded-xl bg-[var(--maroon-primary)] px-3 py-2 text-left text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
@@ -2527,7 +2638,7 @@ function ChatExperience({
           onClose={() => setShowTicketModal(false)}
           onSuccess={handleTicketSuccess}
           conversationId={getTextConversationId() || sessionId || ""}
-          getConversationId={getTextConversationId}
+          getConversationId={getTicketConversationId}
           getInteractionId={getTextInteractionId}
           getPreviousResponseId={getTextPreviousResponseId}
           onResponseMetadata={updateTextConversationContext}
@@ -2566,6 +2677,7 @@ const LandingPage = () => {
   const handleNewChat = useCallback(async () => {
     try {
       const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+      // const apiBase = "http://127.0.0.1:8000"
 
       const response = await fetch(`${apiBase || ""}/api/get_conversation_id`, {
         method: "GET",
